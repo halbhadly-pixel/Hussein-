@@ -1,0 +1,8 @@
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.jwt_secret
+user.txt
+.env
+*.log

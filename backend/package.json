@@ -1,0 +1,23 @@
+{
+  "name": "dichoptic-vision-therapy",
+  "version": "1.0.0",
+  "description": "Dichoptic vision therapy platform with RBAC",
+  "scripts": {
+    "test": "node test-rbac.js",
+    "start": "node server.js",
+    "reset-admin": "node reset-admin.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

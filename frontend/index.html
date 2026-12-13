@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة العلاج البصري ثنائي العين</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1e2739; --line:#2a3550; --text:#e8edf7; --muted:#93a0bb;
+    --accent:#4f8cff; --ok:#2fbf71; --warn:#f0a43a; --err:#ef5a5a; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  button,input,select,textarea{font:inherit}
+  a{color:var(--accent)}
+  .hidden{display:none!important}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .brand{font-weight:700;font-size:18px}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:var(--panel2);border:1px solid var(--line)}
+  .badge.admin{background:#3a2a55;border-color:#6b4bb0}
+  .badge.clinician{background:#1d3b5c;border-color:#2f6db0}
+  .badge.patient{background:#1d4a39;border-color:#2f9b6a}
+  .badge.ok{background:#173d2b;border-color:#2fbf71;color:#9ff0c4}
+  .badge.err{background:#4a1d1d;border-color:#ef5a5a;color:#ffb4b4}
+  .badge.warn{background:#4a3a1d;border-color:#f0a43a;color:#ffd99a}
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+  nav.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 16px;border-radius:10px;cursor:pointer}
+  nav.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h2,.card h3{margin:0 0 12px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+  input,select,textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#0d1220;color:var(--text)}
+  input[type=range]{padding:0}
+  input[type=checkbox]{width:auto}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 16px;cursor:pointer;font-weight:600}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn.ok{background:var(--ok)} .btn.err{background:var(--err)} .btn.warn{background:var(--warn);color:#222}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th{color:var(--muted);font-weight:600}
+  tr.sel td{background:#1b2a47}
+  tbody tr.click{cursor:pointer} tbody tr.click:hover td{background:#18233a}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:26px}
+  .stat span{color:var(--muted);font-size:13px}
+  .bar{height:8px;background:#0d1220;border-radius:99px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:var(--ok)}
+  /* messages (no alert/confirm) */
+  #toasts{position:fixed;bottom:18px;left:18px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:420px}
+  .toast{padding:12px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 6px 24px #0008}
+  .toast.err{border-color:var(--err);background:#3a1717} .toast.ok{border-color:var(--ok);background:#13321f} .toast.warn{border-color:var(--warn);background:#3a2e14}
+  .msg{padding:10px 12px;border-radius:9px;margin:10px 0;font-size:14px}
+  .msg.err{background:#3a1717;border:1px solid var(--err)} .msg.ok{background:#13321f;border:1px solid var(--ok)} .msg.info{background:#16243f;border:1px solid var(--accent)}
+  /* auth */
+  .auth{max-width:440px;margin:6vh auto}
+  .auth .switch{display:flex;margin-bottom:14px;background:var(--panel2);border-radius:10px;padding:4px}
+  .auth .switch button{flex:1;background:transparent;border:0;color:var(--muted);padding:8px;border-radius:8px;cursor:pointer}
+  .auth .switch button.active{background:var(--accent);color:#fff}
+  /* exercises */
+  .levels{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .levels button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 12px;cursor:pointer;min-width:90px}
+  .levels button.active{border-color:var(--accent);background:#1b2a47}
+  .levels button small{display:block;color:var(--muted);font-size:11px}
+  .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .ex{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .ex.locked{opacity:.45}
+  .ex .t{font-weight:700} .ex .d{font-size:12px;color:var(--muted);flex:1}
+  .ex .done{color:var(--ok);font-size:12px}
+  /* plan grid */
+  .plangrid{overflow:auto}
+  .plangrid table td,.plangrid table th{text-align:center;padding:4px;font-size:12px}
+  .plangrid th.lv{text-align:right;white-space:nowrap}
+  /* game */
+  #gameWrap{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column}
+  #gameBar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#0b0b0b;border-bottom:1px solid #222;gap:10px;flex-wrap:wrap}
+  #gameBar .info{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  #gameStage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #game{background:#000;max-width:100%;max-height:100%;cursor:crosshair;touch-action:none}
+  #gameOver{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000c}
+  #calCanvas{width:100%;max-width:640px;background:#000;border-radius:10px;display:block;margin:auto}
+  .daychart{display:flex;align-items:flex-end;gap:4px;height:110px;border-bottom:1px solid var(--line);padding-top:6px}
+  .daychart div{flex:1;max-width:46px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+  .daychart div span{position:absolute;bottom:-20px;left:0;right:0;font-size:10px;color:var(--muted);text-align:center}
+  .code{font-family:Consolas,monospace;font-size:16px;letter-spacing:1px;background:#0d1220;border:1px dashed var(--accent);padding:3px 10px;border-radius:8px;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+
+<!-- ================= PHONE BLOCK ================= -->
+<section id="phoneView" class="hidden">
+  <div class="auth"><div class="card" style="text-align:center">
+    <div style="font-size:54px">💻 📱✕</div>
+    <h2>المنصة لا تعمل على الهاتف</h2>
+    <p>التمارين ثنائية العين تحتاج شاشة كبيرة لتكون دقيقة وآمنة.</p>
+    <p class="muted">افتح نفس الرابط من <b>آيباد / تابلت</b> أو <b>حاسوب</b> (ويندوز، ماك، لينكس، كروم بوك) بأي متصفح حديث.</p>
+  </div></div>
+</section>
+
+<!-- ================= AUTH ================= -->
+<section id="authView" class="hidden">
+  <div class="auth">
+    <div class="card">
+      <h2 style="text-align:center">منصة العلاج البصري ثنائي العين</h2>
+      <p class="muted small" style="text-align:center;margin-top:-6px">علاج كسل العين (Amblyopia) بالتمارين ثنائية العين مع نظارة أحمر/سماوي</p>
+      <div class="switch">
+        <button id="swLogin" class="active" type="button">تسجيل الدخول</button>
+        <button id="swRegister" type="button">حساب مريض جديد</button>
+      </div>
+      <form id="loginForm" novalidate>
+        <label for="lEmail">البريد الإلكتروني</label>
+        <input id="lEmail" type="email" autocomplete="username" required>
+        <label for="lPass">كلمة المرور</label>
+        <input id="lPass" type="password" autocomplete="current-password" required>
+        <div id="loginMsg"></div>
+        <button class="btn" style="width:100%;margin-top:12px" type="submit">دخول</button>
+      </form>
+      <form id="registerForm" class="hidden" novalidate>
+        <p class="muted small">للمريض أو ولي الأمر. حسابات الأطباء ينشئها مدير المنصة.</p>
+        <label for="rName">الاسم الكامل (المريض أو ولي الأمر)</label>
+        <input id="rName" required>
+        <label for="rEmail">البريد الإلكتروني</label>
+        <input id="rEmail" type="email" autocomplete="username" required>
+        <label for="rPass">كلمة المرور (8 أحرف على الأقل)</label>
+        <input id="rPass" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="rCode">كود التفعيل من العيادة (مثال DX-7K3M)</label>
+        <input id="rCode" dir="ltr" placeholder="DX-XXXX" maxlength="9">
+        <p class="muted small" style="margin:4px 0">يمكنك ترك الكود فارغاً وإدخاله لاحقاً من داخل حسابك.</p>
+        <div id="registerMsg"></div>
+        <button class="btn" style="width:100%;margin-top:8px" type="submit">إنشاء الحساب</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP SHELL ================= -->
+<section id="appView" class="hidden">
+  <header class="top">
+    <div class="brand">منصة العلاج البصري ثنائي العين <small id="subBrand"></small></div>
+    <div class="who">
+      <span id="whoName"></span>
+      <span id="whoRole" class="badge"></span>
+      <button id="pwBtn" class="btn ghost sm" type="button">كلمة المرور</button>
+      <button id="logoutBtn" class="btn ghost sm" type="button">تسجيل خروج</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="card hidden" id="pwCard" style="max-width:520px;margin-top:16px">
+      <h3>تغيير كلمة المرور</h3>
+      <form id="pwForm" novalidate>
+        <label for="pwOld">كلمة المرور الحالية</label><input id="pwOld" type="password" autocomplete="current-password">
+        <label for="pwNew">كلمة المرور الجديدة (8+)</label><input id="pwNew" type="password" autocomplete="new-password">
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">حفظ</button><button class="btn ghost" type="button" id="pwCancel">إلغاء</button></div>
+      </form>
+      <div id="pwMsg"></div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+    <main id="main"></main>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<div id="gameWrap" class="hidden">
+  <div id="gameBar">
+    <div class="info">
+      <b id="gTitle"></b>
+      <span class="badge" id="gLevel"></span>
+      <span>الوقت المتبقي: <b id="gTime">0:00</b></span>
+      <span>النتيجة: <b id="gScore">0</b></span>
+      <span>نسبة الاستجابة: <b id="gRate">—</b></span>
+      <span class="badge warn hidden" id="gDemo">وضع تجربة، لا يُحفظ</span>
+    </div>
+    <div class="row">
+      <button class="btn ghost sm" id="gPause" type="button">إيقاف مؤقت</button>
+      <button class="btn err sm" id="gStop" type="button">إنهاء التمرين</button>
+    </div>
+  </div>
+  <div id="gameStage"><canvas id="game" width="960" height="580"></canvas></div>
+  <div id="gameOver" class="hidden"><div class="card" style="min-width:320px;max-width:460px;text-align:center" id="gameOverBox"></div></div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+ *  API client
+ * =================================================================== */
+const API_BASE = location.protocol.startsWith('http') ? '' : 'http://localhost:3000';
+const TOKEN_KEY = 'dvt_token';
+const state = { token: null, user: null, catalog: null, profile: null, tab: null };
+
+function getToken() {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (!t) return null;
+  try { // drop expired tokens without a round trip
+    const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (p.exp && p.exp * 1000 < Date.now()) { localStorage.removeItem(TOKEN_KEY); return null; }
+  } catch { localStorage.removeItem(TOKEN_KEY); return null; }
+  return t;
+}
+
+class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+
+async function api(method, path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const sentToken = state.token;
+  if (sentToken) headers.Authorization = 'Bearer ' + sentToken;
+  let res;
+  try {
+    res = await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, 'تعذّر الاتصال بالخادم. تأكد من تشغيله (npm start داخل مجلد backend).');
+  }
+  let data = {};
+  try { data = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) {
+    const msg = data.error || ({ 400: 'طلب غير صالح', 401: 'يجب تسجيل الدخول', 403: 'ليس لديك صلاحية', 404: 'غير موجود', 429: 'محاولات كثيرة' }[res.status]) || 'حدث خطأ غير متوقع';
+    // An expired / invalid session or a suspended account ends the session.
+    // Only when the token used for this request is still the current one
+    // (a late answer to an old request must not end a newer session).
+    if (data.code === 'PHONE_BLOCKED') showPhoneBlock();
+    const current = sentToken && sentToken === state.token;
+    if (res.status === 401 && current) { logout(msg); }
+    else if (res.status === 403 && /معلّق/.test(msg) && current) { logout(msg); }
+    throw new ApiError(res.status, msg);
+  }
+  return data;
+}
+
+/* =====================================================================
+ *  UI helpers (no alert / confirm)
+ * =================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(text, type = 'ok', ms = 4500) {
+  const d = document.createElement('div');
+  d.className = 'toast ' + type; d.textContent = text;
+  $('#toasts').appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+function showMsg(el, text, type = 'err') {
+  if (typeof el === 'string') el = $(el);
+  if (!el) return;
+  el.innerHTML = text ? `<div class="msg ${type}">${esc(text)}</div>` : '';
+}
+function errText(e) {
+  if (e.status === 403) return '⛔ ' + e.message;
+  if (e.status === 401) return '🔒 ' + e.message;
+  return e.message;
+}
+/** Two-step confirm inside the button itself instead of confirm(). */
+function confirmButton(btn, label, onConfirm) {
+  if (btn.dataset.armed) {
+    clearTimeout(+btn.dataset.timer); delete btn.dataset.armed; onConfirm(); return;
+  }
+  const old = btn.textContent;
+  btn.dataset.armed = '1'; btn.textContent = label;
+  btn.dataset.timer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = old; }, 3500);
+}
+const fmtMin = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const fmtDate = (s) => s ? new Date(s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z')).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const ROLE_NAME = { admin: 'مدير', clinician: 'طبيب / عيادة', patient: 'مريض / ولي أمر' };
+const EYE_NAME = { left: 'اليسرى', right: 'اليمنى' };
+async function withBusy(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { return await fn(); } finally { if (btn) btn.disabled = false; }
+}
+
+/* =====================================================================
+ *  Auth
+ * =================================================================== */
+function setAuthMode(mode) {
+  $('#swLogin').classList.toggle('active', mode === 'login');
+  $('#swRegister').classList.toggle('active', mode === 'register');
+  $('#loginForm').classList.toggle('hidden', mode !== 'login');
+  $('#registerForm').classList.toggle('hidden', mode !== 'register');
+  showMsg('#loginMsg', ''); showMsg('#registerMsg', '');
+}
+$('#swLogin').onclick = () => setAuthMode('login');
+$('#swRegister').onclick = () => setAuthMode('register');
+
+$('#loginForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const email = $('#lEmail').value.trim(), password = $('#lPass').value;
+  if (!email || !password) return showMsg('#loginMsg', 'أدخل البريد الإلكتروني وكلمة المرور');
+  await withBusy(ev.submitter, async () => {
+    try {
+      const r = await api('POST', '/api/auth/login', { email, password });
+      startSession(r.token, r.user);
+    } catch (e) { showMsg('#loginMsg', errText(e)); }
+  });
+};
+
+$('#registerForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const body = { name: $('#rName').value.trim(), email: $('#rEmail').value.trim(), password: $('#rPass').value };
+  const code = $('#rCode').value.trim();
+  if (body.name.length < 2) return showMsg('#registerMsg', 'أدخل الاسم');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) return showMsg('#registerMsg', 'صيغة البريد الإلكتروني غير صحيحة');
+  if (body.password.length < 8) return showMsg('#registerMsg', 'كلمة المرور يجب أن تكون 8 أحرف على الأقل');
+  if (code) body.activation_code = code;
+  await withBusy(ev.submitter, async () => {
+    try {
+      const r = await api('POST', code ? '/api/patients/activate' : '/api/auth/register', body);
+      startSession(r.token, r.user);
+      toast(code ? 'تم إنشاء الحساب وربطه بالعيادة' : 'تم إنشاء الحساب، أدخل كود العيادة لتفعيل خطتك');
+    } catch (e) { showMsg('#registerMsg', errText(e)); }
+  });
+};
+
+function startSession(token, user) {
+  state.token = token; state.user = user;
+  localStorage.setItem(TOKEN_KEY, token);
+  renderApp();
+}
+
+function logout(reason) {
+  state.token = null; state.user = null; state.profile = null; state.catalog = null; state.tab = null;
+  localStorage.removeItem(TOKEN_KEY);
+  Game.abort();
+  $('#pwCard').classList.add('hidden');
+  $('#appView').classList.add('hidden');
+  $('#authView').classList.remove('hidden');
+  $('#lPass').value = '';
+  setAuthMode('login');
+  if (reason) showMsg('#loginMsg', reason, 'err');
+}
+$('#logoutBtn').onclick = () => { logout(); toast('تم تسجيل الخروج'); };
+$('#pwBtn').onclick = () => { $('#pwCard').classList.toggle('hidden'); showMsg('#pwMsg', ''); };
+$('#pwCancel').onclick = () => $('#pwCard').classList.add('hidden');
+$('#pwForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const body = { current_password: $('#pwOld').value, new_password: $('#pwNew').value };
+  if (!body.current_password) return showMsg('#pwMsg', 'أدخل كلمة المرور الحالية');
+  if (body.new_password.length < 8) return showMsg('#pwMsg', 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل');
+  await withBusy(ev.submitter, async () => {
+    try {
+      await api('PUT', '/api/auth/password', body);
+      $('#pwOld').value = ''; $('#pwNew').value = '';
+      $('#pwCard').classList.add('hidden'); toast('تم تغيير كلمة المرور');
+    } catch (e) { showMsg('#pwMsg', errText(e)); }
+  });
+};
+
+/* =====================================================================
+ *  App shell and role-based tabs
+ * =================================================================== */
+const TABS = {
+  patient: [['calibration', 'المعايرة'], ['exercises', 'التمارين'], ['mysessions', 'ملخص جلساتي']],
+  clinician: [['clinic', 'بوابة العيادة'], ['demo', 'تجربة التمارين']],
+  admin: [['astats', 'إحصائيات المنصة'], ['aclinics', 'العيادات'], ['ausers', 'المستخدمون والأطباء']],
+};
+const VIEWS = {};
+
+async function renderApp() {
+  $('#authView').classList.add('hidden');
+  $('#appView').classList.remove('hidden');
+  const u = state.user;
+  $('#whoName').textContent = u.name;
+  $('#whoRole').textContent = ROLE_NAME[u.role];
+  $('#whoRole').className = 'badge ' + u.role;
+  $('#subBrand').textContent = '';
+  try {
+    if (!state.catalog) state.catalog = await api('GET', '/api/catalog');
+  } catch (e) { $('#main').innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; return; }
+  if (state.user !== u) return; // logged out / switched while loading
+  const tabs = TABS[u.role] || [];
+  $('#tabs').innerHTML = tabs.map(([id, t]) => `<button type="button" data-tab="${id}">${esc(t)}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach((b) => b.onclick = () => openTab(b.dataset.tab));
+  openTab(tabs.some(([id]) => id === state.tab) ? state.tab : tabs[0][0]);
+}
+
+async function openTab(id) {
+  // Only tabs of the logged-in role can ever be opened.
+  if (!state.user || !(TABS[state.user.role] || []).some(([t]) => t === id)) return;
+  state.tab = id;
+  $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+  const main = $('#main');
+  main.innerHTML = '<div class="card muted">جاري التحميل…</div>';
+  try { await VIEWS[id](main); }
+  catch (e) { main.innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+}
+
+const catalog = () => state.catalog;
+const exById = (id) => catalog().exercises.find((e) => e.id === id);
+const levelName = (n) => (catalog().levels.find((l) => l.level === n) || {}).name || '';
+
+/* =====================================================================
+ *  PATIENT
+ * =================================================================== */
+async function loadProfile() {
+  state.profile = await api('GET', '/api/me/profile');
+  if (state.profile.clinic) $('#subBrand').textContent = 'العيادة: ' + state.profile.clinic.name;
+  return state.profile;
+}
+
+function activationCard(main, opts = {}) {
+  const renew = !!opts.renew;
+  const box = document.createElement('div');
+  box.className = 'card'; box.style.maxWidth = '560px';
+  box.innerHTML = `
+      <h2>${renew ? 'انتهى اشتراكك' : 'تفعيل الحساب بكود العيادة'}</h2>
+      <p class="muted">${renew
+        ? `انتهت صلاحية اشتراكك بتاريخ <b>${esc(fmtDate(opts.expires_at))}</b>. اطلب من عيادتك كود تجديد (DX-XXXX) لمدة شهر أو شهرين أو ثلاثة أشهر وأدخله هنا لتعود التمارين.`
+        : 'حسابك غير مرتبط بملف مريض بعد. أدخل الكود (DX-XXXX) الذي أعطاك إياه الطبيب لتظهر لك المعايرة والتمارين وخطتك العلاجية.'}</p>
+      <form class="row actForm" novalidate>
+        <input class="actCode" dir="ltr" placeholder="DX-XXXX" maxlength="9" style="max-width:200px" aria-label="كود التفعيل">
+        <button class="btn" type="submit">${renew ? 'تجديد الاشتراك' : 'تفعيل'}</button>
+      </form>
+      <div class="actMsg"></div>`;
+  if (opts.append) main.prepend(box); else { main.innerHTML = ''; main.appendChild(box); }
+  box.querySelector('.actForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const code = box.querySelector('.actCode').value.trim();
+    if (!code) return showMsg(box.querySelector('.actMsg'), 'أدخل الكود');
+    await withBusy(ev.submitter, async () => {
+      try {
+        const r = await api('POST', '/api/patients/activate', { activation_code: code });
+        toast(r.renewed ? `تم تجديد الاشتراك حتى ${fmtDate(r.subscription.expires_at)}` : 'تم تفعيل حسابك وربطه بالعيادة');
+        openTab(state.tab);
+      } catch (e) { showMsg(box.querySelector('.actMsg'), errText(e)); }
+    });
+  };
+}
+
+/** Shows the subscription state; returns false when training is blocked. */
+function subscriptionGate(main, pr) {
+  const sub = pr.subscription || {};
+  if (!sub.active) { activationCard(main, { renew: true, expires_at: sub.expires_at }); return false; }
+  if (sub.days_left <= 7) {
+    const d = document.createElement('div');
+    d.className = 'msg info';
+    d.textContent = `تنبيه: يتبقى ${sub.days_left} يوم على انتهاء اشتراكك (${fmtDate(sub.expires_at)}). اطلب كود تجديد من العيادة.`;
+    main.prepend(d);
+  }
+  return true;
+}
+
+function eyeColors(cal, amblyopicEye) {
+  // red-left: the red lens is on the LEFT eye, so the left eye sees red drawings.
+  const redEye = cal.glasses === 'red-left' ? 'left' : 'right';
+  const red = `rgb(${Math.round(255 * cal.red_level)},0,0)`;
+  const cyanV = Math.round(255 * cal.cyan_level);
+  const cyan = `rgb(0,${cyanV},${cyanV})`;
+  const ambIsRed = amblyopicEye === redEye;
+  return { ambColor: ambIsRed ? red : cyan, felBase: ambIsRed ? [0, cyanV, cyanV] : [Math.round(255 * cal.red_level), 0, 0] };
+}
+function felColor(base, c) { return `rgb(${base.map((v) => Math.round(v * c)).join(',')})`; }
+const pctBadge = (a) => a == null ? '<span class="muted">—</span>' : `<span class="badge ${a >= 70 ? 'ok' : a >= 50 ? 'warn' : 'err'}">${Math.round(a)}%</span>`;
+
+VIEWS.calibration = async (main) => {
+  const pr = await loadProfile();
+  if (!pr.linked) return activationCard(main);
+  if (!pr.subscription.active) return subscriptionGate(main, pr);
+  const minC = pr.plan ? pr.plan.min_contrast : 0.05;
+  const cal = Object.assign({ glasses: 'red-left', fellow_contrast: 0.5, red_level: 1, cyan_level: 1 }, pr.calibration || {});
+  main.innerHTML = `
+    <div class="grid g2">
+      <div class="card">
+        <h2>المعايرة</h2>
+        <p class="muted small">العين الكسولة: <b>${EYE_NAME[pr.patient.amblyopic_eye]}</b>. ضع نظارة أحمر/سماوي واجلس على بعد 50–60 سم من الشاشة.</p>
+        <label for="cGlasses">اتجاه النظارة</label>
+        <select id="cGlasses">
+          <option value="red-left">العدسة الحمراء على العين اليسرى</option>
+          <option value="red-right">العدسة الحمراء على العين اليمنى</option>
+        </select>
+        <label>1) شدة اللون الأحمر: <b id="vRed"></b></label>
+        <input type="range" id="cRed" min="0.2" max="1" step="0.05">
+        <label>2) شدة اللون السماوي: <b id="vCyan"></b></label>
+        <input type="range" id="cCyan" min="0.2" max="1" step="0.05">
+        <p class="muted small">أغمض كل عين بالتناوب: يجب أن ترى كل عين شكلاً واحداً فقط (الدائرة أو المربع). قلّل الشدة إذا ظهر الشكل الآخر باهتاً (تسرّب).</p>
+        <label>3) تباين العين السليمة: <b id="vFel"></b> <span class="small">(الحد الأدنى في خطتك ${Math.round(minC * 100)}%)</span></label>
+        <input type="range" id="cFel" min="${minC}" max="1" step="0.01">
+        <p class="muted small">بالعينين معاً: خفّض التباين حتى ترى الحرفين بنفس الوضوح تقريباً (نقطة التوازن).</p>
+        <div class="row" style="margin-top:10px"><button class="btn" id="cSave" type="button">حفظ المعايرة</button>
+          <span class="muted small" id="cWhen">${pr.calibration ? 'آخر حفظ: ' + fmtDate(pr.calibration.updated_at) : 'لم تُحفظ معايرة بعد'}</span></div>
+        <div id="cMsg"></div>
+      </div>
+      <div class="card"><h3>شاشة الاختبار</h3><canvas id="calCanvas" width="640" height="400"></canvas></div>
+    </div>`;
+  subscriptionGate(main, pr);
+  $('#cGlasses').value = cal.glasses; $('#cRed').value = cal.red_level; $('#cCyan').value = cal.cyan_level;
+  $('#cFel').value = Math.max(minC, cal.fellow_contrast);
+  const draw = () => {
+    const c = { glasses: $('#cGlasses').value, red_level: +$('#cRed').value, cyan_level: +$('#cCyan').value, fellow_contrast: +$('#cFel').value };
+    $('#vRed').textContent = Math.round(c.red_level * 100) + '%';
+    $('#vCyan').textContent = Math.round(c.cyan_level * 100) + '%';
+    $('#vFel').textContent = Math.round(c.fellow_contrast * 100) + '%';
+    const { ambColor, felBase } = eyeColors(c, pr.patient.amblyopic_eye);
+    const cv = $('#calCanvas'), g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 640, 400);
+    g.strokeStyle = '#bbb'; g.lineWidth = 3; g.strokeRect(20, 20, 600, 360); // fusion frame seen by both eyes
+    g.fillStyle = ambColor; g.beginPath(); g.arc(170, 120, 55, 0, 7); g.fill(); // crosstalk test
+    g.fillStyle = felColor(felBase, 1); g.fillRect(415, 65, 110, 110);
+    g.font = '14px Tahoma'; g.fillStyle = '#999'; g.textAlign = 'center';
+    g.fillText('العين الكسولة', 170, 200); g.fillText('العين السليمة', 470, 200);
+    g.font = 'bold 90px Arial'; // balance test
+    g.fillStyle = ambColor; g.fillText('A', 250, 330);
+    g.fillStyle = felColor(felBase, c.fellow_contrast); g.fillText('B', 390, 330);
+    return c;
+  };
+  ['cGlasses', 'cRed', 'cCyan', 'cFel'].forEach((id) => $('#' + id).oninput = draw);
+  draw();
+  $('#cSave').onclick = (ev) => withBusy(ev.target, async () => {
+    try {
+      const r = await api('PUT', '/api/me/calibration', draw());
+      state.profile.calibration = r.calibration;
+      $('#cWhen').textContent = 'آخر حفظ: ' + fmtDate(r.calibration.updated_at);
+      showMsg('#cMsg', 'تم حفظ المعايرة على الخادم', 'ok');
+    } catch (e) { showMsg('#cMsg', errText(e)); }
+  });
+};
+
+let patientLevel = null;
+VIEWS.exercises = async (main) => {
+  const pr = await loadProfile();
+  if (!pr.linked) return activationCard(main);
+  if (!pr.subscription.active) return subscriptionGate(main, pr);
+  const plan = pr.plan;
+  const allowed = new Set(plan.allowed_exercises);
+  const passed = new Set(pr.progress.flatMap((p) => p.exercises));
+  const cur = pr.progress[plan.current_level - 1];
+  if (!patientLevel || patientLevel > plan.current_level) patientLevel = plan.current_level;
+  const s = pr.summary;
+  const pct = Math.min(100, Math.round((s.today_minutes / plan.daily_minutes) * 100));
+  main.innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h2 style="margin:0">تمارينك اليوم</h2>
+          <div class="muted small">مستواك الحالي: <b>${plan.current_level} — ${esc(levelName(plan.current_level))}</b> · مدة كل تمرين: <b>${plan.exercise_minutes} دقائق</b> (يحددها طبيبك)</div>
+          <div class="small">لاجتياز المستوى: أكمل كل تمرين للنهاية بنسبة استجابة <b>${plan.pass_accuracy}%</b> أو أكثر — اجتزت <b>${cur.passed} من ${cur.required}</b>.</div>
+          ${plan.notes ? `<div class="small" style="margin-top:4px">📝 ملاحظة الطبيب: ${esc(plan.notes)}</div>` : ''}
+        </div>
+        <div style="min-width:220px">
+          <div class="small">هدف اليوم: ${s.today_minutes} / ${plan.daily_minutes} دقيقة</div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="small muted" style="margin-top:4px">الاشتراك حتى ${fmtDate(pr.subscription.expires_at)}</div>
+        </div>
+      </div>
+      ${pr.calibration ? '' : '<div class="msg info">ننصح بإجراء المعايرة أولاً من تبويب "المعايرة" قبل بدء التمارين.</div>'}
+      ${pct >= 100 ? '<div class="msg ok">أحسنت! أكملت هدفك اليومي.</div>' : ''}
+    </div>
+    <div class="card">
+      <div class="levels" id="lvBtns"></div>
+      <div class="exgrid" id="exGrid"></div>
+    </div>`;
+  subscriptionGate(main, pr);
+  const lvBtns = $('#lvBtns');
+  lvBtns.innerHTML = catalog().levels.map((L) => {
+    const pg = pr.progress[L.level - 1];
+    const open = L.level <= plan.current_level && pg.required > 0;
+    return `<button type="button" data-lv="${L.level}" ${open ? '' : 'disabled style="opacity:.45"'}>${open ? '' : '🔒 '}المستوى ${L.level}<small>${esc(L.name)} · ${pg.passed}/${pg.required} ✓</small></button>`;
+  }).join('');
+  const renderLevel = (lv) => {
+    patientLevel = lv;
+    lvBtns.querySelectorAll('button').forEach((b) => b.classList.toggle('active', +b.dataset.lv === lv));
+    const items = catalog().exercises.filter((e) => e.level === lv);
+    $('#exGrid').innerHTML = items.map((e) => {
+      const ok = allowed.has(e.id);
+      return `<div class="ex ${ok ? '' : 'locked'}">
+        <div class="t">${esc(e.name)}</div>
+        <div class="small muted">${esc(e.family)} · ${esc(e.skill)}</div>
+        <div class="d">${esc(e.desc)}</div>
+        ${passed.has(e.id) ? '<div class="done">✓ تم الاجتياز</div>' : ''}
+        ${ok ? `<button class="btn sm" data-ex="${e.id}" type="button">ابدأ (${plan.exercise_minutes} د)</button>` : '<span class="small muted">🔒 غير مفعّل في خطتك</span>'}
+      </div>`;
+    }).join('');
+    $('#exGrid').querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => {
+      const cal = Object.assign({ glasses: 'red-left', fellow_contrast: 0.5, red_level: 1, cyan_level: 1 }, pr.calibration || {});
+      cal.fellow_contrast = Math.max(cal.fellow_contrast, plan.min_contrast);
+      Game.start({
+        ex: exById(b.dataset.ex), seconds: plan.exercise_minutes * 60, cal, amblyopicEye: pr.patient.amblyopic_eye, demo: false,
+        onDone: () => openTab('exercises'),
+      });
+    });
+  };
+  lvBtns.querySelectorAll('button:not([disabled])').forEach((b) => b.onclick = () => renderLevel(+b.dataset.lv));
+  const openLv = [...lvBtns.querySelectorAll('button:not([disabled])')].map((b) => +b.dataset.lv);
+  renderLevel(openLv.includes(patientLevel) ? patientLevel : (openLv[openLv.length - 1] || 1));
+};
+
+VIEWS.mysessions = async (main) => {
+  const pr = await loadProfile();
+  if (!pr.linked) return activationCard(main);
+  const { sessions } = await api('GET', '/api/me/sessions');
+  const s = pr.summary;
+  main.innerHTML = `
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="stat"><b>${s.today_minutes}</b><span>دقيقة اليوم (الهدف ${pr.plan.daily_minutes})</span></div>
+      <div class="stat"><b>${s.week_minutes}</b><span>دقيقة آخر 7 أيام</span></div>
+      <div class="stat"><b>${pr.response && pr.response.avg_accuracy != null ? pr.response.avg_accuracy + '%' : '—'}</b><span>متوسط نسبة الاستجابة (7 أيام)</span></div>
+      <div class="stat"><b>${pr.progress.reduce((a, p) => a + p.passed, 0)} / 70</b><span>تمارين مجتازة</span></div>
+    </div>
+    <div class="card"><h3>التقدم حسب المستوى</h3>
+      ${pr.progress.map((p) => `<div class="row small" style="margin:4px 0"><span style="width:170px">${p.unlocked ? '' : '🔒 '}المستوى ${p.level} — ${esc(levelName(p.level))}</span>
+        <div class="bar" style="flex:1"><i style="width:${p.required ? Math.round(p.passed / p.required * 100) : 0}%"></i></div><span>${p.passed}/${p.required}</span></div>`).join('')}
+    </div>
+    <div class="card"><h3>آخر الجلسات</h3>
+      ${sessions.length ? `<table><thead><tr><th>التاريخ</th><th>التمرين</th><th>المستوى</th><th>المدة</th><th>نسبة الاستجابة</th><th>الحالة</th></tr></thead><tbody>
+      ${sessions.map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${fmtMin(x.duration_sec)}</td><td>${pctBadge(x.accuracy)}</td>
+        <td>${x.passed ? '<span class="badge ok">مجتاز</span>' : x.completed ? '<span class="badge warn">مكتمل دون الاجتياز</span>' : '<span class="badge">جزئي</span>'}</td></tr>`).join('')}
+      </tbody></table>` : '<p class="muted">لا توجد جلسات بعد.</p>'}
+    </div>`;
+  if (!pr.subscription.active) activationCard(main, { renew: true, append: true, expires_at: pr.subscription.expires_at });
+};
+
+/* =====================================================================
+ *  CLINICIAN
+ * =================================================================== */
+let selPatient = null;
+const subBadge = (sub, activated) => {
+  if (!activated) return '<span class="badge">بانتظار التفعيل</span>';
+  if (!sub.active) return '<span class="badge err">منتهي</span>';
+  return `<span class="badge ${sub.days_left <= 7 ? 'warn' : 'ok'}">${sub.days_left} يوم</span>`;
+};
+const monthsSelect = (id) => `<select id="${id}" style="max-width:130px">${catalog().subscription_months.map((m) => `<option value="${m}">${m === 1 ? 'شهر واحد' : m === 2 ? 'شهران' : '3 أشهر'}</option>`).join('')}</select>`;
+
+VIEWS.clinic = async (main) => {
+  const [{ clinic }, { patients }] = await Promise.all([api('GET', '/api/clinic/info'), api('GET', '/api/clinic/patients')]);
+  $('#subBrand').textContent = 'العيادة: ' + clinic.name;
+  const withAcc = patients.filter((p) => p.week_accuracy != null);
+  main.innerHTML = `
+    <div class="grid g2">
+      <div class="card">
+        <h3>إضافة مريض</h3>
+        <form id="npForm" novalidate>
+          <label for="npName">اسم المريض</label><input id="npName">
+          <div class="grid g2" style="gap:8px">
+            <div><label for="npBirth">سنة الميلاد</label><input id="npBirth" type="number" min="1920" max="${new Date().getFullYear()}"></div>
+            <div><label for="npEye">العين الكسولة</label><select id="npEye"><option value="left">اليسرى</option><option value="right">اليمنى</option></select></div>
+          </div>
+          <label for="npDiag">التشخيص (اختياري)</label><input id="npDiag" placeholder="مثال: كسل عين انكساري">
+          <label for="npMonths">مدة الاشتراك التي يمنحها كود التفعيل</label>${monthsSelect('npMonths')}
+          <div><button class="btn" style="margin-top:10px" type="submit">إضافة وإصدار كود تفعيل</button></div>
+        </form>
+        <div id="npMsg"></div>
+      </div>
+      <div class="card">
+        <h3>تقرير الالتزام والاستجابة (آخر 7 أيام)</h3>
+        <div class="grid g4" style="grid-template-columns:repeat(2,1fr)">
+          <div class="stat"><b>${patients.length}</b><span>مرضى العيادة (${patients.filter((p) => p.activated).length} مفعّل)</span></div>
+          <div class="stat"><b>${patients.filter((p) => p.activated && !p.subscription.active).length}</b><span>اشتراكات منتهية</span></div>
+          <div class="stat"><b>${patients.length ? Math.round(patients.reduce((a, p) => a + p.adherence_pct, 0) / patients.length) : 0}%</b><span>متوسط الالتزام</span></div>
+          <div class="stat"><b>${withAcc.length ? Math.round(withAcc.reduce((a, p) => a + p.week_accuracy, 0) / withAcc.length) + '%' : '—'}</b><span>متوسط نسبة الاستجابة</span></div>
+        </div>
+        <p class="muted small">الالتزام = دقائق التمرين ÷ (الدقائق اليومية × 7). نسبة الاستجابة = الاستجابات الصحيحة ÷ كل المحفزات في التمارين.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>مرضى العيادة</h3>
+      ${patients.length ? `<div style="overflow:auto"><table><thead><tr><th>المريض</th><th>العين</th><th>الاشتراك</th><th>المستوى</th><th>مدة التمرين</th><th>الالتزام</th><th>الاستجابة</th><th>مجتاز</th><th>آخر جلسة</th></tr></thead><tbody>
+      ${patients.map((p) => `<tr class="click ${selPatient === p.id ? 'sel' : ''}" data-id="${p.id}">
+        <td><b>${esc(p.name)}</b>${p.birth_year ? `<div class="small muted">مواليد ${p.birth_year}</div>` : ''}</td>
+        <td>${EYE_NAME[p.amblyopic_eye]}</td>
+        <td>${p.activated ? subBadge(p.subscription, true) : `<span class="code">${esc(p.activation_code)}</span> <span class="small muted">${p.code_months} شهر</span>`}</td>
+        <td>${p.current_level}</td><td>${p.exercise_minutes} د</td>
+        <td><div class="small">${p.week_minutes} / ${p.daily_minutes * 7} د (${p.adherence_pct}%)</div><div class="bar"><i style="width:${p.adherence_pct}%;background:${p.adherence_pct < 50 ? 'var(--err)' : p.adherence_pct < 80 ? 'var(--warn)' : 'var(--ok)'}"></i></div></td>
+        <td>${pctBadge(p.week_accuracy)}${p.week_reaction_ms ? `<div class="small muted">${p.week_reaction_ms} ms</div>` : ''}</td>
+        <td>${p.passed_exercises}/70</td>
+        <td class="small">${fmtDate(p.last_session_at)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">لا يوجد مرضى بعد. أضف أول مريض من النموذج أعلاه.</p>'}
+    </div>
+    <div id="pDetail"></div>`;
+  main.querySelectorAll('tr.click').forEach((tr) => tr.onclick = () => { selPatient = +tr.dataset.id; main.querySelectorAll('tr.click').forEach((t) => t.classList.toggle('sel', t === tr)); patientDetail(selPatient); });
+  $('#npForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { name: $('#npName').value.trim(), amblyopic_eye: $('#npEye').value, diagnosis: $('#npDiag').value.trim() || undefined, months: +$('#npMonths').value };
+    if ($('#npBirth').value) body.birth_year = +$('#npBirth').value;
+    if (body.name.length < 2) return showMsg('#npMsg', 'أدخل اسم المريض');
+    await withBusy(ev.submitter, async () => {
+      try {
+        const r = await api('POST', '/api/clinic/patients', body);
+        selPatient = r.patient.id;
+        toast(`تمت إضافة ${r.patient.name}. كود التفعيل: ${r.patient.activation_code} (${body.months} شهر)`, 'ok', 9000);
+        openTab('clinic');
+      } catch (e) { showMsg('#npMsg', errText(e)); }
+    });
+  };
+  if (selPatient && patients.some((p) => p.id === selPatient)) patientDetail(selPatient);
+};
+
+async function patientDetail(id) {
+  const box = $('#pDetail');
+  box.innerHTML = '<div class="card muted">جاري تحميل ملف المريض…</div>';
+  try {
+    const [{ patient: p }, { plan, progress }, hist] = await Promise.all([
+      api('GET', `/api/clinic/patients/${id}`), api('GET', `/api/plans/${id}`), api('GET', `/api/sessions/${id}`),
+    ]);
+    const allowed = new Set(plan.allowed_exercises);
+    const cat = catalog();
+    const max = Math.max(1, ...hist.daily.map((d) => d.sec));
+    const sub = p.subscription;
+    box.innerHTML = `
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">ملف: ${esc(p.name)}</h2>
+          ${p.activated ? `<span class="badge ok">الحساب مفعّل منذ ${fmtDate(p.activated_at)}</span>` : '<span class="badge">لم يفعّل حسابه بعد</span>'}
+        </div>
+        <p class="muted small">العين الكسولة: ${EYE_NAME[p.amblyopic_eye]} · ${esc(p.diagnosis || 'بدون تشخيص مسجّل')} · المعايرة: ${p.fellow_contrast != null ? 'تباين العين السليمة ' + Math.round(p.fellow_contrast * 100) + '%' : 'لم تُجرَ بعد'}</p>
+        <div class="card" style="background:var(--panel2);margin:10px 0 0">
+          <h3 style="margin-bottom:6px">الاشتراك</h3>
+          ${p.activated
+            ? `<p style="margin:0 0 8px">${sub.active ? `فعّال حتى <b>${fmtDate(sub.expires_at)}</b> (${sub.days_left} يوم)` : `<b style="color:var(--err)">منتهي</b> منذ ${fmtDate(sub.expires_at)} — التمارين متوقفة للمريض`}</p>
+               <div class="row">${monthsSelect('subMonths')}
+                 <button class="btn ok sm" id="subRenew" type="button">تجديد مباشر</button>
+                 <button class="btn ghost sm" id="subCode" type="button">إصدار كود تجديد للمريض</button>
+                 ${p.renewal_code ? `<span>كود تجديد بانتظار الإدخال: <span class="code">${esc(p.renewal_code)}</span> (${p.code_months} شهر)</span>` : ''}</div>`
+            : `<p style="margin:0 0 8px">كود التفعيل: <span class="code" id="pCode">${esc(p.activation_code)}</span> يمنح <b>${p.code_months}</b> شهر من تاريخ التفعيل.</p>
+               <div class="row">${monthsSelect('subMonths')}<button class="btn ghost sm" id="pNewCode" type="button">إصدار كود جديد بهذه المدة</button></div>`}
+          <div id="pMsg"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>استجابة المريض لكل تمرين</h3>
+        ${hist.by_exercise.length ? `<div style="overflow:auto"><table><thead><tr><th>التمرين</th><th>المستوى</th><th>الجلسات</th><th>متوسط الاستجابة</th><th>أول جلسة ← آخر جلسة</th><th>زمن الاستجابة</th><th>الاجتياز</th></tr></thead><tbody>
+          ${hist.by_exercise.map((x) => {
+            const trend = x.first_accuracy != null && x.last_accuracy != null ? x.last_accuracy - x.first_accuracy : null;
+            return `<tr><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${x.sessions}</td><td>${pctBadge(x.avg_accuracy)}</td>
+            <td>${x.first_accuracy != null ? `${Math.round(x.first_accuracy)}% ← ${Math.round(x.last_accuracy)}% ${trend == null ? '' : trend > 0 ? `<b style="color:var(--ok)">▲ ${Math.round(trend)}</b>` : trend < 0 ? `<b style="color:var(--err)">▼ ${Math.round(-trend)}</b>` : '='}` : '—'}</td>
+            <td>${x.avg_reaction_ms ? x.avg_reaction_ms + ' ms' : '—'}</td><td>${x.passed ? '<span class="badge ok">مجتاز</span>' : '<span class="badge">لم يُجتز</span>'}</td></tr>`;
+          }).join('')}
+        </tbody></table></div>` : '<p class="muted">لا توجد جلسات بعد.</p>'}
+      </div>
+      <div class="card">
+        <h3>الخطة العلاجية</h3>
+        <div class="grid g4">
+          <div><label for="plDaily">الدقائق اليومية</label><input id="plDaily" type="number" min="5" max="180" value="${plan.daily_minutes}"></div>
+          <div><label for="plExMin">مدة التمرين الواحد: <b id="plExMinV">${plan.exercise_minutes}</b> دقائق</label>
+            <input id="plExMin" type="range" min="${cat.exercise_minutes.min}" max="${cat.exercise_minutes.max}" step="1" value="${plan.exercise_minutes}"></div>
+          <div><label for="plLevel">المستوى الحالي (يتقدم تلقائياً)</label><select id="plLevel">${cat.levels.map((L) => `<option value="${L.level}" ${L.level === plan.current_level ? 'selected' : ''}>${L.level} — ${esc(L.name)}</option>`).join('')}</select></div>
+          <div><label for="plPass">نسبة الاجتياز: <b id="plPassV">${plan.pass_accuracy}%</b></label>
+            <input id="plPass" type="range" min="30" max="100" step="5" value="${plan.pass_accuracy}"></div>
+          <div><label for="plMinC">الحد الأدنى لتباين العين السليمة: <b id="plMinCV">${Math.round(plan.min_contrast * 100)}%</b></label>
+            <input id="plMinC" type="range" min="0.05" max="1" step="0.05" value="${plan.min_contrast}"></div>
+        </div>
+        <p class="muted small">ينفتح المستوى التالي للمريض تلقائياً عندما يجتاز كل التمارين المسموحة في مستواه الحالي (إكمال المدة كاملة بنسبة استجابة ≥ نسبة الاجتياز).</p>
+        <label>التمارين المسموحة (${cat.levels.length} مستويات × ${cat.types.length} تمارين مختلفة) — <span id="plCount"></span></label>
+        <div class="plangrid"><table><thead><tr><th class="lv">المستوى</th>${cat.types.map((t) => `<th>${esc(t.name)}</th>`).join('')}<th>الكل</th></tr></thead><tbody>
+          ${cat.levels.map((L) => `<tr><th class="lv">${L.level} ${esc(L.name)} <span class="muted">(${progress[L.level - 1].passed}✓)</span></th>
+            ${cat.types.map((t) => { const e = exById(`L${L.level}-${t.type}`); return `<td title="${esc(e.name + ': ' + e.desc)}"><label style="margin:0;color:var(--text);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px"><input type="checkbox" class="plEx" value="${e.id}" ${allowed.has(e.id) ? 'checked' : ''}>${esc(e.name)}</label></td>`; }).join('')}
+            <td><button class="btn ghost sm plRow" data-lv="${L.level}" type="button">تبديل</button></td></tr>`).join('')}
+        </tbody></table></div>
+        <label for="plNotes">ملاحظات للمريض</label><textarea id="plNotes" rows="2" maxlength="500">${esc(plan.notes || '')}</textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" id="plSave" type="button">حفظ الخطة</button>
+          <span class="muted small">آخر تحديث: ${fmtDate(plan.updated_at)}</span></div>
+        <div id="plMsg"></div>
+      </div>
+      <div class="card">
+        <h3>سجل الجلسات</h3>
+        <div class="small muted">الدقائق اليومية لآخر 14 يوماً (الرقم أعلى العمود = متوسط الاستجابة)</div>
+        ${hist.daily.length ? `<div class="daychart">${hist.daily.map((d) => `<div style="height:${Math.round((d.sec / max) * 100)}%" title="${d.day}: ${Math.round(d.sec / 60)} د، استجابة ${d.accuracy ?? '—'}%"><em style="position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;font-style:normal">${d.accuracy != null ? d.accuracy + '%' : ''}</em><span>${d.day.slice(5)}</span></div>`).join('')}</div><div style="height:24px"></div>` : '<p class="muted">لا توجد جلسات خلال 14 يوماً.</p>'}
+        ${hist.sessions.length ? `<div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>التمرين</th><th>المستوى</th><th>المدة</th><th>الاستجابة</th><th>صحيحة/محاولات</th><th>زمن الاستجابة</th><th>التباين</th><th>الحالة</th></tr></thead><tbody>
+          ${hist.sessions.slice(0, 80).map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${fmtMin(x.duration_sec)}</td>
+            <td>${pctBadge(x.accuracy)}</td><td>${x.hits}/${x.attempts}</td><td>${x.avg_reaction_ms ? x.avg_reaction_ms + ' ms' : '—'}</td>
+            <td>${x.fellow_contrast != null ? Math.round(x.fellow_contrast * 100) + '%' : '—'}</td>
+            <td>${x.passed ? '<span class="badge ok">مجتاز</span>' : x.completed ? '<span class="badge warn">مكتمل</span>' : '<span class="badge">جزئي</span>'}</td></tr>`).join('')}
+          </tbody></table></div>` : ''}
+      </div>`;
+    const count = () => { $('#plCount').textContent = `${box.querySelectorAll('.plEx:checked').length} تمريناً محدداً`; };
+    count();
+    box.querySelectorAll('.plEx').forEach((c) => c.onchange = count);
+    box.querySelectorAll('.plRow').forEach((b) => b.onclick = () => {
+      const cbs = [...box.querySelectorAll(`.plEx[value^="L${b.dataset.lv}-"]`)];
+      const on = !cbs.every((c) => c.checked);
+      cbs.forEach((c) => c.checked = on); count();
+    });
+    $('#plExMin').oninput = () => $('#plExMinV').textContent = $('#plExMin').value;
+    $('#plPass').oninput = () => $('#plPassV').textContent = $('#plPass').value + '%';
+    $('#plMinC').oninput = () => $('#plMinCV').textContent = Math.round($('#plMinC').value * 100) + '%';
+    $('#plSave').onclick = (ev) => withBusy(ev.target, async () => {
+      const body = {
+        daily_minutes: +$('#plDaily').value, exercise_minutes: +$('#plExMin').value, current_level: +$('#plLevel').value,
+        pass_accuracy: +$('#plPass').value, min_contrast: +$('#plMinC').value, notes: $('#plNotes').value.trim() || undefined,
+        allowed_exercises: [...box.querySelectorAll('.plEx:checked')].map((c) => c.value),
+      };
+      if (!body.allowed_exercises.length) return showMsg('#plMsg', 'اختر تمريناً واحداً على الأقل');
+      try {
+        await api('PUT', `/api/plans/${id}`, body);
+        showMsg('#plMsg', 'تم حفظ الخطة العلاجية', 'ok');
+        toast('تم تحديث خطة ' + p.name);
+      } catch (e) { showMsg('#plMsg', errText(e)); }
+    });
+    const issueCode = async (btn) => {
+      try {
+        const r = await api('POST', `/api/clinic/patients/${id}/code`, { months: +$('#subMonths').value });
+        toast(`${r.kind === 'renewal' ? 'كود التجديد' : 'كود التفعيل'}: ${r.activation_code} (${r.months} شهر)`, 'ok', 9000);
+        patientDetail(id);
+      } catch (e) { showMsg('#pMsg', errText(e)); }
+    };
+    const nc = $('#pNewCode');
+    if (nc) nc.onclick = () => confirmButton(nc, 'اضغط مرة ثانية للتأكيد (الكود القديم سيتوقف)', () => withBusy(nc, () => issueCode(nc)));
+    const sc = $('#subCode');
+    if (sc) sc.onclick = () => withBusy(sc, () => issueCode(sc));
+    const rn = $('#subRenew');
+    if (rn) rn.onclick = () => confirmButton(rn, `تأكيد التجديد ${$('#subMonths').value} شهر؟`, () => withBusy(rn, async () => {
+      try {
+        const r = await api('POST', `/api/clinic/patients/${id}/renew`, { months: +$('#subMonths').value });
+        toast(`تم التجديد حتى ${fmtDate(r.subscription.expires_at)}`);
+        openTab('clinic');
+      } catch (e) { showMsg('#pMsg', errText(e)); }
+    }));
+  } catch (e) { box.innerHTML = `<div class="msg err">${esc(errText(e))}</div>`; }
+}
+
+VIEWS.demo = async (main) => {
+  const cat = catalog();
+  main.innerHTML = `
+    <div class="card">
+      <h2>وضع تجربة التمارين</h2>
+      <p class="muted small">جرّب أي تمرين من الـ 70 قبل وصفه للمريض. نتائج هذا الوضع لا تُحفظ.</p>
+      <div class="grid g4">
+        <div><label for="dGlasses">النظارة</label><select id="dGlasses"><option value="red-left">الأحمر على اليسرى</option><option value="red-right">الأحمر على اليمنى</option></select></div>
+        <div><label for="dEye">العين الكسولة</label><select id="dEye"><option value="left">اليسرى</option><option value="right">اليمنى</option></select></div>
+        <div><label for="dC">تباين العين السليمة: <b id="dCV">50%</b></label><input id="dC" type="range" min="0.05" max="1" step="0.05" value="0.5"></div>
+        <div><label for="dMin">مدة التجربة</label><select id="dMin"><option value="1">دقيقة واحدة (معاينة سريعة)</option>${[5, 6, 7, 8, 9, 10].map((m) => `<option value="${m}">${m} دقائق</option>`).join('')}</select></div>
+      </div>
+    </div>
+    <div class="card"><div class="levels" id="dLv"></div><div class="exgrid" id="dGrid"></div></div>`;
+  $('#dC').oninput = () => $('#dCV').textContent = Math.round($('#dC').value * 100) + '%';
+  const render = (lv) => {
+    $('#dLv').innerHTML = cat.levels.map((L) => `<button type="button" data-lv="${L.level}" class="${L.level === lv ? 'active' : ''}">المستوى ${L.level}<small>${esc(L.name)}</small></button>`).join('');
+    $('#dLv').querySelectorAll('button').forEach((b) => b.onclick = () => render(+b.dataset.lv));
+    $('#dGrid').innerHTML = cat.exercises.filter((e) => e.level === lv).map((e) => `<div class="ex"><div class="t">${esc(e.name)}</div><div class="small muted">${esc(e.family)} · ${esc(e.skill)}</div><div class="d">${esc(e.desc)}</div>
+      <button class="btn ghost sm" data-ex="${e.id}" type="button">تجربة</button></div>`).join('');
+    $('#dGrid').querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => Game.start({
+      ex: exById(b.dataset.ex), seconds: +$('#dMin').value * 60, demo: true, amblyopicEye: $('#dEye').value,
+      cal: { glasses: $('#dGlasses').value, fellow_contrast: +$('#dC').value, red_level: 1, cyan_level: 1 },
+    }));
+  };
+  render(1);
+};
+
+/* =====================================================================
+ *  ADMIN
+ * =================================================================== */
+VIEWS.astats = async (main) => {
+  const s = await api('GET', '/api/admin/stats');
+  main.innerHTML = `
+    <div class="grid g4">
+      <div class="stat"><b>${s.clinics}</b><span>العيادات</span></div>
+      <div class="stat"><b>${s.clinicians}</b><span>الأطباء</span></div>
+      <div class="stat"><b>${s.patients}</b><span>المرضى (${s.activated_patients} مفعّل)</span></div>
+      <div class="stat"><b>${s.sessions}</b><span>إجمالي الجلسات</span></div>
+      <div class="stat"><b>${s.total_minutes}</b><span>إجمالي دقائق التمرين</span></div>
+      <div class="stat"><b>${s.sessions_last_7_days}</b><span>جلسات آخر 7 أيام</span></div>
+      <div class="stat"><b>${s.patient_accounts}</b><span>حسابات المرضى</span></div>
+      <div class="stat"><b>${s.suspended_users}</b><span>حسابات معلّقة</span></div>
+      <div class="stat"><b>${s.active_subscriptions}</b><span>اشتراكات فعّالة</span></div>
+      <div class="stat"><b>${s.expired_subscriptions}</b><span>اشتراكات منتهية</span></div>
+      <div class="stat"><b>${s.avg_accuracy}%</b><span>متوسط نسبة الاستجابة</span></div>
+    </div>`;
+};
+
+VIEWS.aclinics = async (main) => {
+  const [{ clinics }, { users }] = await Promise.all([api('GET', '/api/admin/clinics'), api('GET', '/api/admin/users?role=clinician')]);
+  main.innerHTML = `
+    <div class="card">
+      <h3>إنشاء عيادة</h3>
+      <form id="ncForm" novalidate>
+        <div class="grid g2" style="gap:8px">
+          <div><label for="ncName">اسم العيادة</label><input id="ncName"></div>
+          <div><label for="ncCity">المدينة</label><input id="ncCity"></div>
+        </div>
+        <label>ربط أطباء بالعيادة (اختياري)</label>
+        <div class="row small">${users.length ? users.map((u) => `<label style="margin:0;color:var(--text)"><input type="checkbox" class="ncDoc" value="${u.id}"> ${esc(u.name)} ${u.clinic_name ? `<span class="muted">(${esc(u.clinic_name)})</span>` : ''}</label>`).join('') : '<span class="muted">لا يوجد أطباء بعد، أنشئهم من تبويب المستخدمين.</span>'}</div>
+        <button class="btn" style="margin-top:10px" type="submit">إنشاء العيادة</button>
+      </form>
+      <div id="ncMsg"></div>
+    </div>
+    <div class="card"><h3>العيادات</h3>
+      ${clinics.length ? `<table><thead><tr><th>العيادة</th><th>المدينة</th><th>الأطباء</th><th>المرضى</th><th>الجلسات</th><th>ربط طبيب</th></tr></thead><tbody>
+      ${clinics.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.city || '—')}</td>
+        <td>${c.clinicians.map((d) => `<span class="badge ${d.status === 'active' ? '' : 'err'}">${esc(d.name)}</span>`).join(' ') || '<span class="muted">—</span>'}</td>
+        <td>${c.patients}</td><td>${c.sessions}</td>
+        <td><div class="row"><select class="asDoc" data-clinic="${c.id}" style="max-width:170px"><option value="">اختر طبيباً…</option>${users.filter((u) => u.clinic_id !== c.id).map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>
+          <button class="btn sm asBtn" data-clinic="${c.id}" type="button">ربط</button></div></td></tr>`).join('')}
+      </tbody></table>` : '<p class="muted">لا توجد عيادات بعد.</p>'}
+      <div id="asMsg"></div>
+    </div>`;
+  $('#ncForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { name: $('#ncName').value.trim(), city: $('#ncCity').value.trim() || undefined, clinician_ids: [...document.querySelectorAll('.ncDoc:checked')].map((c) => +c.value) };
+    if (body.name.length < 2) return showMsg('#ncMsg', 'أدخل اسم العيادة');
+    await withBusy(ev.submitter, async () => {
+      try { await api('POST', '/api/admin/clinics', body); toast('تم إنشاء العيادة'); openTab('aclinics'); }
+      catch (e) { showMsg('#ncMsg', errText(e)); }
+    });
+  };
+  main.querySelectorAll('.asBtn').forEach((b) => b.onclick = () => withBusy(b, async () => {
+    const sel = main.querySelector(`.asDoc[data-clinic="${b.dataset.clinic}"]`);
+    if (!sel.value) return showMsg('#asMsg', 'اختر طبيباً أولاً');
+    try { await api('PATCH', `/api/admin/users/${sel.value}/clinic`, { clinic_id: +b.dataset.clinic }); toast('تم ربط الطبيب بالعيادة'); openTab('aclinics'); }
+    catch (e) { showMsg('#asMsg', errText(e)); }
+  }));
+};
+
+VIEWS.ausers = async (main) => {
+  const [{ users }, { clinics }] = await Promise.all([api('GET', '/api/admin/users'), api('GET', '/api/admin/clinics')]);
+  main.innerHTML = `
+    <div class="card">
+      <h3>إنشاء حساب طبيب</h3>
+      <form id="nuForm" novalidate>
+        <div class="grid g4">
+          <div><label for="nuName">الاسم</label><input id="nuName"></div>
+          <div><label for="nuEmail">البريد الإلكتروني</label><input id="nuEmail" type="email" autocomplete="off"></div>
+          <div><label for="nuPass">كلمة مرور مبدئية (8+)</label><input id="nuPass" type="password" autocomplete="new-password"></div>
+          <div><label for="nuRole">الدور</label><select id="nuRole"><option value="clinician">طبيب / عيادة</option><option value="admin">مدير</option></select></div>
+          <div><label for="nuClinic">العيادة</label><select id="nuClinic"><option value="">بدون عيادة الآن</option>${clinics.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        </div>
+        <button class="btn" style="margin-top:10px" type="submit">إنشاء الحساب</button>
+      </form>
+      <div id="nuMsg"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">جميع المستخدمين</h3>
+        <select id="uFilter" style="max-width:200px"><option value="">كل الأدوار</option><option value="admin">المدراء</option><option value="clinician">الأطباء</option><option value="patient">المرضى</option></select></div>
+      <div id="uMsg"></div>
+      <table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>العيادة</th><th>الحالة</th><th>آخر دخول</th><th>إجراء</th></tr></thead><tbody id="uBody"></tbody></table>
+    </div>`;
+  const renderRows = () => {
+    const f = $('#uFilter').value;
+    $('#uBody').innerHTML = users.filter((u) => !f || u.role === f).map((u) => `<tr>
+      <td>${esc(u.name)}</td><td class="small" dir="ltr" style="text-align:right">${esc(u.email)}</td>
+      <td><span class="badge ${u.role}">${ROLE_NAME[u.role]}</span></td><td>${esc(u.clinic_name || '—')}</td>
+      <td>${u.status === 'active' ? '<span class="badge ok">نشط</span>' : '<span class="badge err">معلّق</span>'}</td>
+      <td class="small">${fmtDate(u.last_login_at)}</td>
+      <td>${u.id === state.user.id ? '<span class="muted small">حسابك</span>' : u.status === 'active'
+        ? `<button class="btn err sm uSt" data-id="${u.id}" data-st="suspended" type="button">تعليق</button>`
+        : `<button class="btn ok sm uSt" data-id="${u.id}" data-st="active" type="button">تفعيل</button>`}</td></tr>`).join('');
+    $('#uBody').querySelectorAll('.uSt').forEach((b) => b.onclick = () => {
+      const go = () => withBusy(b, async () => {
+        try {
+          const r = await api('PATCH', `/api/admin/users/${b.dataset.id}/status`, { status: b.dataset.st });
+          Object.assign(users.find((u) => u.id === r.user.id), { status: r.user.status });
+          toast(r.user.status === 'active' ? 'تم تفعيل الحساب' : 'تم تعليق الحساب');
+          renderRows();
+        } catch (e) { showMsg('#uMsg', errText(e)); }
+      });
+      if (b.dataset.st === 'suspended') confirmButton(b, 'تأكيد التعليق؟', go); else go();
+    });
+  };
+  $('#uFilter').onchange = renderRows;
+  renderRows();
+  $('#nuForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const body = { name: $('#nuName').value.trim(), email: $('#nuEmail').value.trim(), password: $('#nuPass').value, role: $('#nuRole').value };
+    if ($('#nuClinic').value) body.clinic_id = +$('#nuClinic').value;
+    if (body.name.length < 2 || !body.email || body.password.length < 8) return showMsg('#nuMsg', 'أكمل الاسم والبريد وكلمة مرور من 8 أحرف على الأقل');
+    await withBusy(ev.submitter, async () => {
+      try { await api('POST', '/api/admin/users', body); toast('تم إنشاء الحساب'); openTab('ausers'); }
+      catch (e) { showMsg('#nuMsg', errText(e)); }
+    });
+  };
+};
+
+/* The game engine (70 exercises) lives in games.js */
+
+/* =====================================================================
+ *  Boot
+ * =================================================================== */
+/** Phones are not supported: iPad / tablets and computers only. */
+function isPhoneDevice() {
+  const ua = navigator.userAgent || '';
+  const iPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPadOS reports itself as a Mac
+  if (/iPad|Tablet/i.test(ua) || iPadOS) return false;
+  if (/iPhone|iPod|Windows Phone|BlackBerry|Android.*Mobile|Mobi/i.test(ua)) return true;
+  const shortSide = Math.min(screen.width, screen.height);
+  return navigator.maxTouchPoints > 0 && shortSide < 600; // small touch screen
+}
+function showPhoneBlock() {
+  ['authView', 'appView', 'gameWrap'].forEach((id) => $('#' + id).classList.add('hidden'));
+  $('#phoneView').classList.remove('hidden');
+}
+
+(async function boot() {
+  if (isPhoneDevice()) return showPhoneBlock();
+  state.token = getToken();
+  if (!state.token) { $('#authView').classList.remove('hidden'); return; }
+  try {
+    const r = await api('GET', '/api/auth/me');
+    state.user = r.user;
+    renderApp();
+  } catch (e) {
+    // 401/403 already ended the session inside api(); a network error keeps the token.
+    $('#authView').classList.remove('hidden');
+    showMsg('#loginMsg', e.message);
+  }
+})();
+</script>
+<script src="games.js"></script>
+</body>
+</html>

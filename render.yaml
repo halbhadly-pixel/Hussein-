@@ -1,0 +1,25 @@
+# Render Blueprint: one web service (API + frontend) with a persistent disk
+# for the SQLite database. Create it from the Render dashboard:
+#   New > Blueprint > pick this GitHub repository.
+services:
+  - type: web
+    name: dichoptic-vision-therapy
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    plan: starter            # a paid instance is required to attach a disk
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /var/data/dichoptic.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false          # asked for when the Blueprint is created
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
