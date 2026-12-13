@@ -5,9 +5,8 @@ services:
   - type: web
     name: dichoptic-vision-therapy
     runtime: node
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: node server.js
+    buildCommand: cd backend && npm install
+    startCommand: node backend/server.js
     plan: starter            # a paid instance is required to attach a disk
     healthCheckPath: /api/health
     envVars:
