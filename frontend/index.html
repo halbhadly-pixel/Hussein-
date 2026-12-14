@@ -459,13 +459,30 @@ function eyeColors(cal, amblyopicEye) {
 }
 /** Shapes preview: a red and a green shape at the given contrasts and size. */
 function drawColourPreview(cv, o) {
+  // o: { red, green: contrast 0.05..1, size: final size factor, base: the level's own size factor }
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const r = Math.max(5, Math.min(H * 0.3, 20 * o.size));
-  g.fillStyle = `rgb(${Math.round(255 * o.red)},0,0)`; g.beginPath(); g.arc(W * 0.3, H * 0.45, r, 0, 7); g.fill();
-  g.fillStyle = `rgb(0,${Math.round(255 * o.green)},0)`; g.fillRect(W * 0.7 - r, H * 0.45 - r, 2 * r, 2 * r);
-  g.font = '13px Tahoma'; g.fillStyle = '#aaa'; g.textAlign = 'center';
-  g.fillText('أحمر ' + Math.round(o.red * 100) + '%', W * 0.3, H - 12); g.fillText('أخضر ' + Math.round(o.green * 100) + '%', W * 0.7, H - 12);
+  const cy = H * 0.5, max = H * 0.32;
+  const rad = (s) => Math.max(5, Math.min(max, 34 * s));
+  const r = rad(o.size), r0 = rad(o.base || o.size);
+  const red = `rgb(${Math.round(255 * o.red)},0,0)`, green = `rgb(0,${Math.round(255 * o.green)},0)`;
+  const xs = [W * 0.2, W * 0.5, W * 0.8];
+  // dashed outline = the level's own size (100%), so the size change is visible
+  g.setLineDash([5, 5]); g.strokeStyle = '#555'; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(xs[0], cy, r0, 0, 7); g.stroke(); g.strokeRect(xs[2] - r0, cy - r0, 2 * r0, 2 * r0); g.setLineDash([]);
+  g.fillStyle = red; g.beginPath(); g.arc(xs[0], cy, r, 0, 7); g.fill();
+  g.fillStyle = green; g.fillRect(xs[2] - r, cy - r, 2 * r, 2 * r);
+  // both eyes together: the two pictures added on top of each other
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = red; g.beginPath(); g.arc(xs[1] - r * 0.45, cy, r, 0, 7); g.fill();
+  g.fillStyle = green; g.beginPath(); g.arc(xs[1] + r * 0.45, cy, r, 0, 7); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  g.font = '14px Tahoma'; g.fillStyle = '#bbb'; g.textAlign = 'center';
+  g.fillText('أحمر ' + Math.round(o.red * 100) + '%', xs[0], H - 14);
+  g.fillText('الاثنين معاً', xs[1], H - 14);
+  g.fillText('أخضر ' + Math.round(o.green * 100) + '%', xs[2], H - 14);
+  g.font = '12px Tahoma'; g.fillStyle = '#777';
+  g.fillText('الخط المتقطع = حجم المستوى الأصلي (100%)', W / 2, 18);
 }
 const pctBadge = (a) => a == null ? '<span class="muted">—</span>' : `<span class="badge ${a >= 70 ? 'ok' : a >= 50 ? 'warn' : 'err'}">${Math.round(a)}%</span>`;
 
@@ -743,7 +760,9 @@ async function patientDetail(id) {
             <input id="plPass" type="range" min="30" max="100" step="5" value="${plan.pass_accuracy}"></div>
         </div>
         <h4 style="margin:14px 0 6px">التباين وحجم الأشكال</h4>
-        <div class="grid g2">
+        <canvas id="plPrev" width="720" height="230" style="width:100%;max-width:720px;display:block;margin:0 auto 4px;border-radius:10px;border:1px solid #333"></canvas>
+        <div class="muted small" id="plPrevNote" style="text-align:center;margin-bottom:8px"></div>
+        <div>
           <div>
             <label for="plRed">تباين اللون الأحمر: <b id="plRedV"></b></label>
             <input id="plRed" type="range" min="0.05" max="1" step="0.05" value="${plan.red_contrast}">
@@ -753,8 +772,6 @@ async function patientDetail(id) {
             <input id="plSize" type="range" min="0.5" max="2" step="0.1" value="${plan.size_scale}">
             <p class="muted small">الحجم يتبع المستوى (A أكبر و G أصغر)، وهذه النسبة تكبّره أو تصغّره لهذا المريض: 100% = حجم المستوى نفسه. العين الكسولة <b>${EYE_NAME[p.amblyopic_eye]}</b>: خفّض تباين لون العين السليمة لتشغيل العين الكسولة أكثر.</p>
           </div>
-          <div><canvas id="plPrev" width="360" height="170" style="width:100%;max-width:360px;border-radius:8px"></canvas>
-            <div class="muted small" id="plPrevNote"></div></div>
         </div>
         <p class="muted small">ينفتح المستوى التالي للمريض تلقائياً عندما يجتاز كل التمارين المسموحة في مستواه الحالي (إكمال المدة كاملة بنسبة استجابة ≥ نسبة الاجتياز).</p>
         <label>التمارين المسموحة (${cat.levels.length} مستويات × ${cat.types.length} تمارين مختلفة) — <span id="plCount"></span></label>
@@ -791,7 +808,7 @@ async function patientDetail(id) {
     $('#plPass').oninput = () => $('#plPassV').textContent = $('#plPass').value + '%';
     const prev = () => {
       const lvSize = (cat.levels.find((L) => L.level === +$('#plLevel').value) || cat.levels[0]).size;
-      const o = { red: +$('#plRed').value, green: +$('#plGreen').value, size: lvSize * +$('#plSize').value };
+      const o = { red: +$('#plRed').value, green: +$('#plGreen').value, size: lvSize * +$('#plSize').value, base: lvSize };
       $('#plRedV').textContent = Math.round(o.red * 100) + '%';
       $('#plGreenV').textContent = Math.round(o.green * 100) + '%';
       $('#plSizeV').textContent = Math.round(+$('#plSize').value * 100) + '%';
@@ -841,6 +858,8 @@ VIEWS.demo = async (main) => {
     <div class="card">
       <h2>وضع تجربة التمارين</h2>
       <p class="muted small">جرّب أي تمرين من الـ 70 قبل وصفه للمريض. نتائج هذا الوضع لا تُحفظ.</p>
+      <canvas id="dPrev" width="720" height="230" style="width:100%;max-width:720px;display:block;margin:0 auto 4px;border-radius:10px;border:1px solid #333"></canvas>
+        <div class="muted small" id="dPrevNote" style="text-align:center;margin-bottom:8px"></div>
       <div class="grid g4">
         <div><label for="dGlasses">النظارة</label><select id="dGlasses"><option value="red-left">الأحمر على اليسرى</option><option value="red-right">الأحمر على اليمنى</option></select></div>
         <div><label for="dEye">العين الكسولة</label><select id="dEye"><option value="left">اليسرى</option><option value="right">اليمنى</option></select></div>
@@ -851,8 +870,16 @@ VIEWS.demo = async (main) => {
       </div>
     </div>
     <div class="card"><div class="levels" id="dLv"></div><div class="exgrid" id="dGrid"></div></div>`;
-  [['dRed', 'dRedV'], ['dGreen', 'dGreenV'], ['dSize', 'dSizeV']].forEach(([i, v]) => $('#' + i).oninput = () => $('#' + v).textContent = Math.round($('#' + i).value * 100) + '%');
+  let demoLv = 1;
+  const dPrev = () => {
+    [['dRed', 'dRedV'], ['dGreen', 'dGreenV'], ['dSize', 'dSizeV']].forEach(([i, v]) => $('#' + i + 'V').textContent = Math.round($('#' + i).value * 100) + '%');
+    const lvSize = cat.levels[demoLv - 1].size;
+    drawColourPreview($('#dPrev'), { red: +$('#dRed').value, green: +$('#dGreen').value, size: lvSize * +$('#dSize').value, base: lvSize });
+    $('#dPrevNote').textContent = `معاينة الحجم في المستوى ${lvLetter(demoLv)}`;
+  };
+  ['dRed', 'dGreen', 'dSize'].forEach((i) => $('#' + i).oninput = dPrev);
   const render = (lv) => {
+    demoLv = lv; dPrev();
     $('#dLv').innerHTML = cat.levels.map((L) => `<button type="button" data-lv="${L.level}" class="${L.level === lv ? 'active' : ''}">المستوى ${L.letter}<small>${esc(L.name)}</small></button>`).join('');
     $('#dLv').querySelectorAll('button').forEach((b) => b.onclick = () => render(+b.dataset.lv));
     $('#dGrid').innerHTML = cat.exercises.filter((e) => e.level === lv).map((e) => `<div class="ex"><div class="t">${esc(e.name)}</div><div class="small muted">${esc(e.family)} · ${esc(e.skill)}</div><div class="d">${esc(e.desc)}</div>
