@@ -636,8 +636,8 @@ const Game = (() => {
    *  Runner
    * =================================================================== */
   function colours(cal, eye) {
-    const { ambColor, felBase } = eyeColors(cal, eye);
-    return { amb: ambColor, fel: felColor(felBase, cal.fellow_contrast), both: '#c8c8c8' };
+    const e = eyeColors(cal, eye);
+    return { amb: e.ambColor, fel: e.felColor, both: '#c8c8c8' };
   }
   const rate = (s) => (s.attempts ? Math.round((s.hits / s.attempts) * 100) : null);
   const avgRt = (s) => (s.rts.length ? Math.round(s.rts.reduce((a, b) => a + b, 0) / s.rts.length) : null);
@@ -645,11 +645,11 @@ const Game = (() => {
   function start(opts) {
     const make = opts.ex && ENGINES[opts.ex.type];
     if (!make) { toast('هذا التمرين غير متاح', 'err'); return; }
-    run = { ...opts, impl: make(opts.ex.params, opts.ex.v), colors: colours(opts.cal, opts.amblyopicEye), left: opts.seconds, played: 0,
+    run = { ...opts, impl: make({ ...opts.ex.params, size: opts.ex.params.size * Math.min(2, Math.max(0.5, opts.sizeScale || 1)) }, opts.ex.v), colors: colours(opts.cal, opts.amblyopicEye), left: opts.seconds, played: 0,
       score: { score: 0, attempts: 0, hits: 0, rts: [] }, paused: false, over: false, startedAt: new Date().toISOString(), last: performance.now() };
     input.clicks = []; input.keys = {}; input.down = false;
     $('#gTitle').textContent = opts.ex.name;
-    $('#gLevel').textContent = `المستوى ${opts.ex.level} — ${levelName(opts.ex.level)}`;
+    $('#gLevel').textContent = `المستوى ${lvLetter(opts.ex.level)} — ${levelName(opts.ex.level)}`;
     $('#gDemo').classList.toggle('hidden', !opts.demo);
     $('#gPause').textContent = 'إيقاف مؤقت';
     const stop = $('#gStop'); clearTimeout(+stop.dataset.timer); delete stop.dataset.armed; stop.textContent = 'إنهاء التمرين';
@@ -703,12 +703,12 @@ const Game = (() => {
         try {
           const res = await api('POST', '/api/me/sessions', {
             exercise: r.ex.id, duration_sec: Math.min(secs, r.seconds), score: s.score, attempts: s.attempts, hits: s.hits,
-            avg_reaction_ms: rt ? clamp(rt, 50, 10000) : undefined, fellow_contrast: r.cal.fellow_contrast, started_at: r.startedAt,
+            avg_reaction_ms: rt ? clamp(rt, 50, 10000) : undefined, fellow_contrast: eyeColors(r.cal, r.amblyopicEye).felContrast, started_at: r.startedAt,
           });
           const x = res.session;
           let msg = x.passed ? `تم الحفظ ✓ — اجتزت التمرين (المطلوب ${res.pass_accuracy}%)`
             : x.completed ? `تم الحفظ ✓ — لم تصل لنسبة الاجتياز ${res.pass_accuracy}%، أعد المحاولة` : 'تم حفظ الجلسة ✓ (جزئية)';
-          if (res.level_up) msg += ` 🎉 انفتح المستوى ${res.level_up}!`;
+          if (res.level_up) msg += ` 🎉 انفتح المستوى ${lvLetter(res.level_up)}!`;
           showMsg('#goMsg', msg, 'ok');
         } catch (e) { showMsg('#goMsg', 'لم تُحفظ الجلسة: ' + errText(e)); if (e.status !== 401) $('#goRetry').classList.remove('hidden'); }
       };

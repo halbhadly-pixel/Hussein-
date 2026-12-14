@@ -111,7 +111,7 @@
   <div class="auth">
     <div class="card">
       <h2 style="text-align:center">منصة العلاج البصري ثنائي العين</h2>
-      <p class="muted small" style="text-align:center;margin-top:-6px">علاج كسل العين (Amblyopia) بالتمارين ثنائية العين مع نظارة أحمر/سماوي</p>
+      <p class="muted small" style="text-align:center;margin-top:-6px">علاج كسل العين (Amblyopia) بالتمارين ثنائية العين مع نظارة أحمر/أخضر</p>
       <div class="switch">
         <button id="swLogin" class="active" type="button">تسجيل الدخول</button>
         <button id="swRegister" type="button">حساب مريض جديد</button>
@@ -394,6 +394,7 @@ async function openTab(id) {
 const catalog = () => state.catalog;
 const exById = (id) => catalog().exercises.find((e) => e.id === id);
 const levelName = (n) => (catalog().levels.find((l) => l.level === n) || {}).name || '';
+const lvLetter = (n) => (catalog().levels.find((l) => l.level === n) || {}).letter || n;
 
 /* =====================================================================
  *  PATIENT
@@ -447,41 +448,45 @@ function subscriptionGate(main, pr) {
 }
 
 function eyeColors(cal, amblyopicEye) {
-  // red-left: the red lens is on the LEFT eye, so the left eye sees red drawings.
-  const redEye = cal.glasses === 'red-left' ? 'left' : 'right';
-  const red = `rgb(${Math.round(255 * cal.red_level)},0,0)`;
-  const cyanV = Math.round(255 * cal.cyan_level);
-  const cyan = `rgb(0,${cyanV},${cyanV})`;
+  // red-left: the red lens is on the LEFT eye, so the left eye sees the red drawings
+  // and the right eye (green lens) sees the green drawings.
+  // red_contrast / green_contrast come from the clinician's plan (0.05..1).
+  const redEye = cal.glasses === 'red-right' ? 'right' : 'left';
+  const rc = cal.red_contrast ?? 1, gc = cal.green_contrast ?? 1;
+  const red = `rgb(${Math.round(255 * rc)},0,0)`, green = `rgb(0,${Math.round(255 * gc)},0)`;
   const ambIsRed = amblyopicEye === redEye;
-  return { ambColor: ambIsRed ? red : cyan, felBase: ambIsRed ? [0, cyanV, cyanV] : [Math.round(255 * cal.red_level), 0, 0] };
+  return { ambColor: ambIsRed ? red : green, felColor: ambIsRed ? green : red, ambContrast: ambIsRed ? rc : gc, felContrast: ambIsRed ? gc : rc };
 }
-function felColor(base, c) { return `rgb(${base.map((v) => Math.round(v * c)).join(',')})`; }
+/** Shapes preview: a red and a green shape at the given contrasts and size. */
+function drawColourPreview(cv, o) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const r = Math.max(5, Math.min(H * 0.3, 20 * o.size));
+  g.fillStyle = `rgb(${Math.round(255 * o.red)},0,0)`; g.beginPath(); g.arc(W * 0.3, H * 0.45, r, 0, 7); g.fill();
+  g.fillStyle = `rgb(0,${Math.round(255 * o.green)},0)`; g.fillRect(W * 0.7 - r, H * 0.45 - r, 2 * r, 2 * r);
+  g.font = '13px Tahoma'; g.fillStyle = '#aaa'; g.textAlign = 'center';
+  g.fillText('أحمر ' + Math.round(o.red * 100) + '%', W * 0.3, H - 12); g.fillText('أخضر ' + Math.round(o.green * 100) + '%', W * 0.7, H - 12);
+}
 const pctBadge = (a) => a == null ? '<span class="muted">—</span>' : `<span class="badge ${a >= 70 ? 'ok' : a >= 50 ? 'warn' : 'err'}">${Math.round(a)}%</span>`;
 
 VIEWS.calibration = async (main) => {
   const pr = await loadProfile();
   if (!pr.linked) return activationCard(main);
   if (!pr.subscription.active) return subscriptionGate(main, pr);
-  const minC = pr.plan ? pr.plan.min_contrast : 0.05;
-  const cal = Object.assign({ glasses: 'red-left', fellow_contrast: 0.5, red_level: 1, cyan_level: 1 }, pr.calibration || {});
+  const plan = pr.plan || {};
+  const cal = Object.assign({ glasses: 'red-left' }, pr.calibration || {});
   main.innerHTML = `
     <div class="grid g2">
       <div class="card">
         <h2>المعايرة</h2>
-        <p class="muted small">العين الكسولة: <b>${EYE_NAME[pr.patient.amblyopic_eye]}</b>. ضع نظارة أحمر/سماوي واجلس على بعد 50–60 سم من الشاشة.</p>
+        <p class="muted small">العين الكسولة: <b>${EYE_NAME[pr.patient.amblyopic_eye]}</b>. ضع نظارة أحمر/أخضر واجلس على بعد 50–60 سم من الشاشة.</p>
         <label for="cGlasses">اتجاه النظارة</label>
         <select id="cGlasses">
           <option value="red-left">العدسة الحمراء على العين اليسرى</option>
           <option value="red-right">العدسة الحمراء على العين اليمنى</option>
         </select>
-        <label>1) شدة اللون الأحمر: <b id="vRed"></b></label>
-        <input type="range" id="cRed" min="0.2" max="1" step="0.05">
-        <label>2) شدة اللون السماوي: <b id="vCyan"></b></label>
-        <input type="range" id="cCyan" min="0.2" max="1" step="0.05">
-        <p class="muted small">أغمض كل عين بالتناوب: يجب أن ترى كل عين شكلاً واحداً فقط (الدائرة أو المربع). قلّل الشدة إذا ظهر الشكل الآخر باهتاً (تسرّب).</p>
-        <label>3) تباين العين السليمة: <b id="vFel"></b> <span class="small">(الحد الأدنى في خطتك ${Math.round(minC * 100)}%)</span></label>
-        <input type="range" id="cFel" min="${minC}" max="1" step="0.01">
-        <p class="muted small">بالعينين معاً: خفّض التباين حتى ترى الحرفين بنفس الوضوح تقريباً (نقطة التوازن).</p>
+        <p class="small">تباين الألوان يحدده طبيبك: الأحمر <b>${Math.round((plan.red_contrast ?? 1) * 100)}%</b> · الأخضر <b>${Math.round((plan.green_contrast ?? 1) * 100)}%</b> · حجم الأشكال <b>${Math.round((plan.size_scale ?? 1) * 100)}%</b></p>
+        <p class="muted small">أغمض كل عين بالتناوب: يجب أن ترى كل عين شكلاً واحداً فقط (الدائرة أو المربع). إذا رأت العين الشكل الآخر فاقلب اتجاه النظارة أو أخبر طبيبك.</p>
         <div class="row" style="margin-top:10px"><button class="btn" id="cSave" type="button">حفظ المعايرة</button>
           <span class="muted small" id="cWhen">${pr.calibration ? 'آخر حفظ: ' + fmtDate(pr.calibration.updated_at) : 'لم تُحفظ معايرة بعد'}</span></div>
         <div id="cMsg"></div>
@@ -489,27 +494,23 @@ VIEWS.calibration = async (main) => {
       <div class="card"><h3>شاشة الاختبار</h3><canvas id="calCanvas" width="640" height="400"></canvas></div>
     </div>`;
   subscriptionGate(main, pr);
-  $('#cGlasses').value = cal.glasses; $('#cRed').value = cal.red_level; $('#cCyan').value = cal.cyan_level;
-  $('#cFel').value = Math.max(minC, cal.fellow_contrast);
+  $('#cGlasses').value = cal.glasses;
   const draw = () => {
-    const c = { glasses: $('#cGlasses').value, red_level: +$('#cRed').value, cyan_level: +$('#cCyan').value, fellow_contrast: +$('#cFel').value };
-    $('#vRed').textContent = Math.round(c.red_level * 100) + '%';
-    $('#vCyan').textContent = Math.round(c.cyan_level * 100) + '%';
-    $('#vFel').textContent = Math.round(c.fellow_contrast * 100) + '%';
-    const { ambColor, felBase } = eyeColors(c, pr.patient.amblyopic_eye);
+    const c = { glasses: $('#cGlasses').value, red_contrast: plan.red_contrast ?? 1, green_contrast: plan.green_contrast ?? 1 };
+    const e = eyeColors(c, pr.patient.amblyopic_eye);
     const cv = $('#calCanvas'), g = cv.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 640, 400);
     g.strokeStyle = '#bbb'; g.lineWidth = 3; g.strokeRect(20, 20, 600, 360); // fusion frame seen by both eyes
-    g.fillStyle = ambColor; g.beginPath(); g.arc(170, 120, 55, 0, 7); g.fill(); // crosstalk test
-    g.fillStyle = felColor(felBase, 1); g.fillRect(415, 65, 110, 110);
+    g.fillStyle = e.ambColor; g.beginPath(); g.arc(170, 120, 55, 0, 7); g.fill(); // crosstalk test
+    g.fillStyle = e.felColor; g.fillRect(415, 65, 110, 110);
     g.font = '14px Tahoma'; g.fillStyle = '#999'; g.textAlign = 'center';
     g.fillText('العين الكسولة', 170, 200); g.fillText('العين السليمة', 470, 200);
-    g.font = 'bold 90px Arial'; // balance test
-    g.fillStyle = ambColor; g.fillText('A', 250, 330);
-    g.fillStyle = felColor(felBase, c.fellow_contrast); g.fillText('B', 390, 330);
-    return c;
+    g.font = 'bold 90px Arial'; // both eyes together
+    g.fillStyle = e.ambColor; g.fillText('A', 250, 330);
+    g.fillStyle = e.felColor; g.fillText('B', 390, 330);
+    return { glasses: c.glasses, fellow_contrast: Math.max(0.05, e.felContrast) };
   };
-  ['cGlasses', 'cRed', 'cCyan', 'cFel'].forEach((id) => $('#' + id).oninput = draw);
+  ['cGlasses'].forEach((id) => $('#' + id).oninput = draw);
   draw();
   $('#cSave').onclick = (ev) => withBusy(ev.target, async () => {
     try {
@@ -538,7 +539,7 @@ VIEWS.exercises = async (main) => {
       <div class="row" style="justify-content:space-between">
         <div>
           <h2 style="margin:0">تمارينك اليوم</h2>
-          <div class="muted small">مستواك الحالي: <b>${plan.current_level} — ${esc(levelName(plan.current_level))}</b> · مدة كل تمرين: <b>${plan.exercise_minutes} دقائق</b> (يحددها طبيبك)</div>
+          <div class="muted small">مستواك الحالي: <b>${lvLetter(plan.current_level)} — ${esc(levelName(plan.current_level))}</b> · مدة كل تمرين: <b>${plan.exercise_minutes} دقائق</b> (يحددها طبيبك)</div>
           <div class="small">لاجتياز المستوى: أكمل كل تمرين للنهاية بنسبة استجابة <b>${plan.pass_accuracy}%</b> أو أكثر — اجتزت <b>${cur.passed} من ${cur.required}</b>.</div>
           ${plan.notes ? `<div class="small" style="margin-top:4px">📝 ملاحظة الطبيب: ${esc(plan.notes)}</div>` : ''}
         </div>
@@ -560,7 +561,7 @@ VIEWS.exercises = async (main) => {
   lvBtns.innerHTML = catalog().levels.map((L) => {
     const pg = pr.progress[L.level - 1];
     const open = L.level <= plan.current_level && pg.required > 0;
-    return `<button type="button" data-lv="${L.level}" ${open ? '' : 'disabled style="opacity:.45"'}>${open ? '' : '🔒 '}المستوى ${L.level}<small>${esc(L.name)} · ${pg.passed}/${pg.required} ✓</small></button>`;
+    return `<button type="button" data-lv="${L.level}" ${open ? '' : 'disabled style="opacity:.45"'}>${open ? '' : '🔒 '}المستوى ${L.letter}<small>${esc(L.name)} · ${pg.passed}/${pg.required} ✓</small></button>`;
   }).join('');
   const renderLevel = (lv) => {
     patientLevel = lv;
@@ -577,10 +578,9 @@ VIEWS.exercises = async (main) => {
       </div>`;
     }).join('');
     $('#exGrid').querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => {
-      const cal = Object.assign({ glasses: 'red-left', fellow_contrast: 0.5, red_level: 1, cyan_level: 1 }, pr.calibration || {});
-      cal.fellow_contrast = Math.max(cal.fellow_contrast, plan.min_contrast);
+      const cal = { glasses: (pr.calibration || {}).glasses || 'red-left', red_contrast: plan.red_contrast ?? 1, green_contrast: plan.green_contrast ?? 1 };
       Game.start({
-        ex: exById(b.dataset.ex), seconds: plan.exercise_minutes * 60, cal, amblyopicEye: pr.patient.amblyopic_eye, demo: false,
+        ex: exById(b.dataset.ex), seconds: plan.exercise_minutes * 60, cal, sizeScale: plan.size_scale ?? 1, amblyopicEye: pr.patient.amblyopic_eye, demo: false,
         onDone: () => openTab('exercises'),
       });
     });
@@ -603,12 +603,12 @@ VIEWS.mysessions = async (main) => {
       <div class="stat"><b>${pr.progress.reduce((a, p) => a + p.passed, 0)} / 70</b><span>تمارين مجتازة</span></div>
     </div>
     <div class="card"><h3>التقدم حسب المستوى</h3>
-      ${pr.progress.map((p) => `<div class="row small" style="margin:4px 0"><span style="width:170px">${p.unlocked ? '' : '🔒 '}المستوى ${p.level} — ${esc(levelName(p.level))}</span>
+      ${pr.progress.map((p) => `<div class="row small" style="margin:4px 0"><span style="width:170px">${p.unlocked ? '' : '🔒 '}المستوى ${lvLetter(p.level)} — ${esc(levelName(p.level))}</span>
         <div class="bar" style="flex:1"><i style="width:${p.required ? Math.round(p.passed / p.required * 100) : 0}%"></i></div><span>${p.passed}/${p.required}</span></div>`).join('')}
     </div>
     <div class="card"><h3>آخر الجلسات</h3>
       ${sessions.length ? `<table><thead><tr><th>التاريخ</th><th>التمرين</th><th>المستوى</th><th>المدة</th><th>نسبة الاستجابة</th><th>الحالة</th></tr></thead><tbody>
-      ${sessions.map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${fmtMin(x.duration_sec)}</td><td>${pctBadge(x.accuracy)}</td>
+      ${sessions.map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${lvLetter(x.level)}</td><td>${fmtMin(x.duration_sec)}</td><td>${pctBadge(x.accuracy)}</td>
         <td>${x.passed ? '<span class="badge ok">مجتاز</span>' : x.completed ? '<span class="badge warn">مكتمل دون الاجتياز</span>' : '<span class="badge">جزئي</span>'}</td></tr>`).join('')}
       </tbody></table>` : '<p class="muted">لا توجد جلسات بعد.</p>'}
     </div>`;
@@ -707,7 +707,7 @@ async function patientDetail(id) {
           <h2 style="margin:0">ملف: ${esc(p.name)}</h2>
           ${p.activated ? `<span class="badge ok">الحساب مفعّل منذ ${fmtDate(p.activated_at)}</span>` : '<span class="badge">لم يفعّل حسابه بعد</span>'}
         </div>
-        <p class="muted small">العين الكسولة: ${EYE_NAME[p.amblyopic_eye]} · ${esc(p.diagnosis || 'بدون تشخيص مسجّل')} · المعايرة: ${p.fellow_contrast != null ? 'تباين العين السليمة ' + Math.round(p.fellow_contrast * 100) + '%' : 'لم تُجرَ بعد'}</p>
+        <p class="muted small">العين الكسولة: ${EYE_NAME[p.amblyopic_eye]} · ${esc(p.diagnosis || 'بدون تشخيص مسجّل')} · المعايرة: ${p.fellow_contrast != null ? 'تمّت' : 'لم تُجرَ بعد'}</p>
         <div class="card" style="background:var(--panel2);margin:10px 0 0">
           <h3 style="margin-bottom:6px">الاشتراك</h3>
           ${p.activated
@@ -726,7 +726,7 @@ async function patientDetail(id) {
         ${hist.by_exercise.length ? `<div style="overflow:auto"><table><thead><tr><th>التمرين</th><th>المستوى</th><th>الجلسات</th><th>متوسط الاستجابة</th><th>أول جلسة ← آخر جلسة</th><th>زمن الاستجابة</th><th>الاجتياز</th></tr></thead><tbody>
           ${hist.by_exercise.map((x) => {
             const trend = x.first_accuracy != null && x.last_accuracy != null ? x.last_accuracy - x.first_accuracy : null;
-            return `<tr><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${x.sessions}</td><td>${pctBadge(x.avg_accuracy)}</td>
+            return `<tr><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${lvLetter(x.level)}</td><td>${x.sessions}</td><td>${pctBadge(x.avg_accuracy)}</td>
             <td>${x.first_accuracy != null ? `${Math.round(x.first_accuracy)}% ← ${Math.round(x.last_accuracy)}% ${trend == null ? '' : trend > 0 ? `<b style="color:var(--ok)">▲ ${Math.round(trend)}</b>` : trend < 0 ? `<b style="color:var(--err)">▼ ${Math.round(-trend)}</b>` : '='}` : '—'}</td>
             <td>${x.avg_reaction_ms ? x.avg_reaction_ms + ' ms' : '—'}</td><td>${x.passed ? '<span class="badge ok">مجتاز</span>' : '<span class="badge">لم يُجتز</span>'}</td></tr>`;
           }).join('')}
@@ -738,16 +738,28 @@ async function patientDetail(id) {
           <div><label for="plDaily">الدقائق اليومية</label><input id="plDaily" type="number" min="5" max="180" value="${plan.daily_minutes}"></div>
           <div><label for="plExMin">مدة التمرين الواحد: <b id="plExMinV">${plan.exercise_minutes}</b> دقائق</label>
             <input id="plExMin" type="range" min="${cat.exercise_minutes.min}" max="${cat.exercise_minutes.max}" step="1" value="${plan.exercise_minutes}"></div>
-          <div><label for="plLevel">المستوى الحالي (يتقدم تلقائياً)</label><select id="plLevel">${cat.levels.map((L) => `<option value="${L.level}" ${L.level === plan.current_level ? 'selected' : ''}>${L.level} — ${esc(L.name)}</option>`).join('')}</select></div>
+          <div><label for="plLevel">المستوى الحالي (يتقدم تلقائياً)</label><select id="plLevel">${cat.levels.map((L) => `<option value="${L.level}" ${L.level === plan.current_level ? 'selected' : ''}>${L.letter} — ${esc(L.name)}</option>`).join('')}</select></div>
           <div><label for="plPass">نسبة الاجتياز: <b id="plPassV">${plan.pass_accuracy}%</b></label>
             <input id="plPass" type="range" min="30" max="100" step="5" value="${plan.pass_accuracy}"></div>
-          <div><label for="plMinC">الحد الأدنى لتباين العين السليمة: <b id="plMinCV">${Math.round(plan.min_contrast * 100)}%</b></label>
-            <input id="plMinC" type="range" min="0.05" max="1" step="0.05" value="${plan.min_contrast}"></div>
+        </div>
+        <h4 style="margin:14px 0 6px">التباين وحجم الأشكال</h4>
+        <div class="grid g2">
+          <div>
+            <label for="plRed">تباين اللون الأحمر: <b id="plRedV"></b></label>
+            <input id="plRed" type="range" min="0.05" max="1" step="0.05" value="${plan.red_contrast}">
+            <label for="plGreen">تباين اللون الأخضر: <b id="plGreenV"></b></label>
+            <input id="plGreen" type="range" min="0.05" max="1" step="0.05" value="${plan.green_contrast}">
+            <label for="plSize">حجم الأشكال: <b id="plSizeV"></b></label>
+            <input id="plSize" type="range" min="0.5" max="2" step="0.1" value="${plan.size_scale}">
+            <p class="muted small">الحجم يتبع المستوى (A أكبر و G أصغر)، وهذه النسبة تكبّره أو تصغّره لهذا المريض: 100% = حجم المستوى نفسه. العين الكسولة <b>${EYE_NAME[p.amblyopic_eye]}</b>: خفّض تباين لون العين السليمة لتشغيل العين الكسولة أكثر.</p>
+          </div>
+          <div><canvas id="plPrev" width="360" height="170" style="width:100%;max-width:360px;border-radius:8px"></canvas>
+            <div class="muted small" id="plPrevNote"></div></div>
         </div>
         <p class="muted small">ينفتح المستوى التالي للمريض تلقائياً عندما يجتاز كل التمارين المسموحة في مستواه الحالي (إكمال المدة كاملة بنسبة استجابة ≥ نسبة الاجتياز).</p>
         <label>التمارين المسموحة (${cat.levels.length} مستويات × ${cat.types.length} تمارين مختلفة) — <span id="plCount"></span></label>
         <div class="plangrid"><table><thead><tr><th class="lv">المستوى</th>${cat.types.map((t) => `<th>${esc(t.name)}</th>`).join('')}<th>الكل</th></tr></thead><tbody>
-          ${cat.levels.map((L) => `<tr><th class="lv">${L.level} ${esc(L.name)} <span class="muted">(${progress[L.level - 1].passed}✓)</span></th>
+          ${cat.levels.map((L) => `<tr><th class="lv">${L.letter} ${esc(L.name)} <span class="muted">(${progress[L.level - 1].passed}✓)</span></th>
             ${cat.types.map((t) => { const e = exById(`L${L.level}-${t.type}`); return `<td title="${esc(e.name + ': ' + e.desc)}"><label style="margin:0;color:var(--text);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px"><input type="checkbox" class="plEx" value="${e.id}" ${allowed.has(e.id) ? 'checked' : ''}>${esc(e.name)}</label></td>`; }).join('')}
             <td><button class="btn ghost sm plRow" data-lv="${L.level}" type="button">تبديل</button></td></tr>`).join('')}
         </tbody></table></div>
@@ -761,7 +773,7 @@ async function patientDetail(id) {
         <div class="small muted">الدقائق اليومية لآخر 14 يوماً (الرقم أعلى العمود = متوسط الاستجابة)</div>
         ${hist.daily.length ? `<div class="daychart">${hist.daily.map((d) => `<div style="height:${Math.round((d.sec / max) * 100)}%" title="${d.day}: ${Math.round(d.sec / 60)} د، استجابة ${d.accuracy ?? '—'}%"><em style="position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;font-style:normal">${d.accuracy != null ? d.accuracy + '%' : ''}</em><span>${d.day.slice(5)}</span></div>`).join('')}</div><div style="height:24px"></div>` : '<p class="muted">لا توجد جلسات خلال 14 يوماً.</p>'}
         ${hist.sessions.length ? `<div style="overflow:auto"><table><thead><tr><th>التاريخ</th><th>التمرين</th><th>المستوى</th><th>المدة</th><th>الاستجابة</th><th>صحيحة/محاولات</th><th>زمن الاستجابة</th><th>التباين</th><th>الحالة</th></tr></thead><tbody>
-          ${hist.sessions.slice(0, 80).map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${x.level}</td><td>${fmtMin(x.duration_sec)}</td>
+          ${hist.sessions.slice(0, 80).map((x) => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc((exById(x.exercise) || {}).name || x.exercise)}</td><td>${lvLetter(x.level)}</td><td>${fmtMin(x.duration_sec)}</td>
             <td>${pctBadge(x.accuracy)}</td><td>${x.hits}/${x.attempts}</td><td>${x.avg_reaction_ms ? x.avg_reaction_ms + ' ms' : '—'}</td>
             <td>${x.fellow_contrast != null ? Math.round(x.fellow_contrast * 100) + '%' : '—'}</td>
             <td>${x.passed ? '<span class="badge ok">مجتاز</span>' : x.completed ? '<span class="badge warn">مكتمل</span>' : '<span class="badge">جزئي</span>'}</td></tr>`).join('')}
@@ -777,11 +789,21 @@ async function patientDetail(id) {
     });
     $('#plExMin').oninput = () => $('#plExMinV').textContent = $('#plExMin').value;
     $('#plPass').oninput = () => $('#plPassV').textContent = $('#plPass').value + '%';
-    $('#plMinC').oninput = () => $('#plMinCV').textContent = Math.round($('#plMinC').value * 100) + '%';
+    const prev = () => {
+      const lvSize = (cat.levels.find((L) => L.level === +$('#plLevel').value) || cat.levels[0]).size;
+      const o = { red: +$('#plRed').value, green: +$('#plGreen').value, size: lvSize * +$('#plSize').value };
+      $('#plRedV').textContent = Math.round(o.red * 100) + '%';
+      $('#plGreenV').textContent = Math.round(o.green * 100) + '%';
+      $('#plSizeV').textContent = Math.round(+$('#plSize').value * 100) + '%';
+      $('#plPrevNote').textContent = `معاينة الحجم في المستوى ${lvLetter(+$('#plLevel').value)}`;
+      drawColourPreview($('#plPrev'), o);
+    };
+    ['plRed', 'plGreen', 'plSize', 'plLevel'].forEach((k) => $('#' + k).oninput = prev);
+    prev();
     $('#plSave').onclick = (ev) => withBusy(ev.target, async () => {
       const body = {
         daily_minutes: +$('#plDaily').value, exercise_minutes: +$('#plExMin').value, current_level: +$('#plLevel').value,
-        pass_accuracy: +$('#plPass').value, min_contrast: +$('#plMinC').value, notes: $('#plNotes').value.trim() || undefined,
+        pass_accuracy: +$('#plPass').value, red_contrast: +$('#plRed').value, green_contrast: +$('#plGreen').value, size_scale: +$('#plSize').value, notes: $('#plNotes').value.trim() || undefined,
         allowed_exercises: [...box.querySelectorAll('.plEx:checked')].map((c) => c.value),
       };
       if (!body.allowed_exercises.length) return showMsg('#plMsg', 'اختر تمريناً واحداً على الأقل');
@@ -822,20 +844,22 @@ VIEWS.demo = async (main) => {
       <div class="grid g4">
         <div><label for="dGlasses">النظارة</label><select id="dGlasses"><option value="red-left">الأحمر على اليسرى</option><option value="red-right">الأحمر على اليمنى</option></select></div>
         <div><label for="dEye">العين الكسولة</label><select id="dEye"><option value="left">اليسرى</option><option value="right">اليمنى</option></select></div>
-        <div><label for="dC">تباين العين السليمة: <b id="dCV">50%</b></label><input id="dC" type="range" min="0.05" max="1" step="0.05" value="0.5"></div>
         <div><label for="dMin">مدة التجربة</label><select id="dMin"><option value="1">دقيقة واحدة (معاينة سريعة)</option>${[5, 6, 7, 8, 9, 10].map((m) => `<option value="${m}">${m} دقائق</option>`).join('')}</select></div>
+        <div><label for="dRed">تباين الأحمر: <b id="dRedV">100%</b></label><input id="dRed" type="range" min="0.05" max="1" step="0.05" value="1"></div>
+        <div><label for="dGreen">تباين الأخضر: <b id="dGreenV">50%</b></label><input id="dGreen" type="range" min="0.05" max="1" step="0.05" value="0.5"></div>
+        <div><label for="dSize">حجم الأشكال: <b id="dSizeV">100%</b></label><input id="dSize" type="range" min="0.5" max="2" step="0.1" value="1"></div>
       </div>
     </div>
     <div class="card"><div class="levels" id="dLv"></div><div class="exgrid" id="dGrid"></div></div>`;
-  $('#dC').oninput = () => $('#dCV').textContent = Math.round($('#dC').value * 100) + '%';
+  [['dRed', 'dRedV'], ['dGreen', 'dGreenV'], ['dSize', 'dSizeV']].forEach(([i, v]) => $('#' + i).oninput = () => $('#' + v).textContent = Math.round($('#' + i).value * 100) + '%');
   const render = (lv) => {
-    $('#dLv').innerHTML = cat.levels.map((L) => `<button type="button" data-lv="${L.level}" class="${L.level === lv ? 'active' : ''}">المستوى ${L.level}<small>${esc(L.name)}</small></button>`).join('');
+    $('#dLv').innerHTML = cat.levels.map((L) => `<button type="button" data-lv="${L.level}" class="${L.level === lv ? 'active' : ''}">المستوى ${L.letter}<small>${esc(L.name)}</small></button>`).join('');
     $('#dLv').querySelectorAll('button').forEach((b) => b.onclick = () => render(+b.dataset.lv));
     $('#dGrid').innerHTML = cat.exercises.filter((e) => e.level === lv).map((e) => `<div class="ex"><div class="t">${esc(e.name)}</div><div class="small muted">${esc(e.family)} · ${esc(e.skill)}</div><div class="d">${esc(e.desc)}</div>
       <button class="btn ghost sm" data-ex="${e.id}" type="button">تجربة</button></div>`).join('');
     $('#dGrid').querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => Game.start({
       ex: exById(b.dataset.ex), seconds: +$('#dMin').value * 60, demo: true, amblyopicEye: $('#dEye').value,
-      cal: { glasses: $('#dGlasses').value, fellow_contrast: +$('#dC').value, red_level: 1, cyan_level: 1 },
+      cal: { glasses: $('#dGlasses').value, red_contrast: +$('#dRed').value, green_contrast: +$('#dGreen').value }, sizeScale: +$('#dSize').value,
     }));
   };
   render(1);

@@ -9,13 +9,13 @@
 'use strict';
 
 const LEVELS = [
-  { level: 1, name: 'تمهيدي',  speed: 0.7,  size: 1.40, density: 1, desc: 'أهداف كبيرة وبطيئة للتعوّد على النظارة' },
-  { level: 2, name: 'مبتدئ',   speed: 0.95, size: 1.20, density: 1, desc: 'قواعد جديدة بسرعة هادئة' },
-  { level: 3, name: 'أساسي',   speed: 1.2,  size: 1.00, density: 2, desc: 'ترتيب وتسلسل وانتباه انتقائي' },
-  { level: 4, name: 'متوسط',   speed: 1.45, size: 0.85, density: 2, desc: 'تحكم معكوس ومشتتات' },
-  { level: 5, name: 'متقدم',   speed: 1.75, size: 0.72, density: 3, desc: 'ذاكرة بصرية وعرض سريع' },
-  { level: 6, name: 'خبير',    speed: 2.1,  size: 0.60, density: 4, desc: 'أهداف طرفية ودقة عالية' },
-  { level: 7, name: 'احترافي', speed: 2.5,  size: 0.48, density: 5, desc: 'أصغر وأسرع وأكثر تعقيداً' },
+  { level: 1, letter: 'A', name: 'تمهيدي',  speed: 0.7,  size: 1.40, density: 1, desc: 'أهداف كبيرة وبطيئة للتعوّد على النظارة' },
+  { level: 2, letter: 'B', name: 'مبتدئ',   speed: 0.95, size: 1.20, density: 1, desc: 'قواعد جديدة بسرعة هادئة' },
+  { level: 3, letter: 'C', name: 'أساسي',   speed: 1.2,  size: 1.00, density: 2, desc: 'ترتيب وتسلسل وانتباه انتقائي' },
+  { level: 4, letter: 'D', name: 'متوسط',   speed: 1.45, size: 0.85, density: 2, desc: 'تحكم معكوس ومشتتات' },
+  { level: 5, letter: 'E', name: 'متقدم',   speed: 1.75, size: 0.72, density: 3, desc: 'ذاكرة بصرية وعرض سريع' },
+  { level: 6, letter: 'F', name: 'خبير',    speed: 2.1,  size: 0.60, density: 4, desc: 'أهداف طرفية ودقة عالية' },
+  { level: 7, letter: 'G', name: 'احترافي', speed: 2.5,  size: 0.48, density: 5, desc: 'أصغر وأسرع وأكثر تعقيداً' },
 ];
 
 // The 10 skill families (columns of the clinician's plan grid).

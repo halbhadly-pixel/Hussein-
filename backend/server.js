@@ -54,6 +54,9 @@ function migrate() {
   add('patients', 'code_months', 'INTEGER NOT NULL DEFAULT 1');
   add('patients', 'subscription_expires_at', 'TEXT');
   add('plans', 'pass_accuracy', 'INTEGER NOT NULL DEFAULT 70');
+  add('plans', 'red_contrast', 'REAL NOT NULL DEFAULT 1');
+  add('plans', 'green_contrast', 'REAL NOT NULL DEFAULT 1');
+  add('plans', 'size_scale', 'REAL NOT NULL DEFAULT 1');
   add('sessions', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   add('sessions', 'hits', 'INTEGER NOT NULL DEFAULT 0');
   add('sessions', 'accuracy', 'REAL');
@@ -154,7 +157,8 @@ function parsePlan(p) {
   try { ex = JSON.parse(p.allowed_exercises); } catch { ex = []; }
   return {
     daily_minutes: p.daily_minutes, current_level: p.current_level, exercise_minutes: p.exercise_minutes,
-    allowed_exercises: ex, min_contrast: p.min_contrast, pass_accuracy: p.pass_accuracy, notes: p.notes, updated_at: p.updated_at,
+    allowed_exercises: ex, min_contrast: p.min_contrast, pass_accuracy: p.pass_accuracy,
+    red_contrast: p.red_contrast ?? 1, green_contrast: p.green_contrast ?? 1, size_scale: p.size_scale ?? 1, notes: p.notes, updated_at: p.updated_at,
   };
 }
 
@@ -487,7 +491,7 @@ me.post('/sessions', wrap((req, res) => {
   const ex = BY_ID.get(exercise);
   if (!ex) throw bad('تمرين غير معروف');
   if (!plan || !plan.allowed_exercises.includes(exercise)) throw new ApiError(403, 'هذا التمرين غير مسموح في خطتك العلاجية');
-  if (ex.level > plan.current_level) throw new ApiError(403, `المستوى ${ex.level} مقفل، اجتز المستوى ${plan.current_level} أولاً`);
+  if (ex.level > plan.current_level) throw new ApiError(403, `المستوى ${catalog.LEVELS[ex.level - 1].letter} مقفل، اجتز المستوى ${catalog.LEVELS[plan.current_level - 1].letter} أولاً`);
   const prescribed = plan.exercise_minutes * 60;
   // An exercise can never be longer than the time the clinician prescribed.
   const duration = num(b.duration_sec, 'مدة الجلسة', 1, prescribed + 30, { int: true });
@@ -500,8 +504,7 @@ me.post('/sessions', wrap((req, res) => {
   const accuracy = attempts > 0 ? Math.round((hits / attempts) * 1000) / 10 : null;
   const rt = num(b.avg_reaction_ms, 'زمن الاستجابة', 50, 10000, { int: true, optional: true });
   const passed = completed && accuracy !== null && accuracy >= plan.pass_accuracy ? 1 : 0;
-  let contrast = num(b.fellow_contrast, 'التباين', 0.05, 1, { optional: true });
-  if (contrast !== null && contrast < plan.min_contrast) contrast = plan.min_contrast;
+  const contrast = num(b.fellow_contrast, 'التباين', 0.05, 1, { optional: true });
   const started = typeof b.started_at === 'string' && !isNaN(Date.parse(b.started_at)) ? new Date(b.started_at).toISOString() : null;
   const info = db.prepare(`INSERT INTO sessions (patient_id, exercise, level, completed, duration_sec, score, attempts, hits, accuracy, avg_reaction_ms, passed, fellow_contrast, started_at)
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -637,7 +640,11 @@ app.put('/api/plans/:patientId', ...requireRole('clinician'), wrap((req, res) =>
   const p = ownedPatient(req, req.params.patientId);
   const b = req.body || {};
   const minutes = num(b.daily_minutes, 'الدقائق اليومية', 5, 180, { int: true });
-  const minContrast = num(b.min_contrast, 'الحد الأدنى للتباين', 0.05, 1);
+  const prev = db.prepare('SELECT min_contrast, red_contrast, green_contrast, size_scale FROM plans WHERE patient_id = ?').get(p.id) || {};
+  const minContrast = num(b.min_contrast ?? prev.min_contrast ?? 0.2, 'الحد الأدنى للتباين', 0.05, 1);
+  const redC = num(b.red_contrast ?? prev.red_contrast ?? 1, 'تباين اللون الأحمر', 0.05, 1);
+  const greenC = num(b.green_contrast ?? prev.green_contrast ?? 1, 'تباين اللون الأخضر', 0.05, 1);
+  const sizeScale = num(b.size_scale ?? prev.size_scale ?? 1, 'حجم الأشكال', 0.5, 2);
   const level = num(b.current_level ?? 1, 'المستوى الحالي', 1, 7, { int: true });
   const exMinutes = num(b.exercise_minutes ?? MIN_EXERCISE_MINUTES, 'مدة التمرين بالدقائق', MIN_EXERCISE_MINUTES, MAX_EXERCISE_MINUTES, { int: true });
   if (exMinutes > minutes) throw bad('مدة التمرين الواحد لا يمكن أن تتجاوز الدقائق اليومية');
@@ -647,13 +654,14 @@ app.put('/api/plans/:patientId', ...requireRole('clinician'), wrap((req, res) =>
   if (unknown.length) throw bad('تمارين غير معروفة: ' + unknown.slice(0, 5).join(', '));
   const notes = str(b.notes, 'الملاحظات', { optional: true, max: 500 });
   const passAcc = num(b.pass_accuracy ?? 70, 'نسبة الاجتياز', 30, 100, { int: true });
-  db.prepare(`INSERT INTO plans (patient_id, daily_minutes, current_level, exercise_minutes, allowed_exercises, min_contrast, pass_accuracy, notes, updated_by, updated_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+  db.prepare(`INSERT INTO plans (patient_id, daily_minutes, current_level, exercise_minutes, allowed_exercises, min_contrast, pass_accuracy, red_contrast, green_contrast, size_scale, notes, updated_by, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
               ON CONFLICT(patient_id) DO UPDATE SET daily_minutes = excluded.daily_minutes, current_level = excluded.current_level,
                 exercise_minutes = excluded.exercise_minutes, allowed_exercises = excluded.allowed_exercises,
-                min_contrast = excluded.min_contrast, pass_accuracy = excluded.pass_accuracy, notes = excluded.notes,
+                min_contrast = excluded.min_contrast, pass_accuracy = excluded.pass_accuracy,
+                red_contrast = excluded.red_contrast, green_contrast = excluded.green_contrast, size_scale = excluded.size_scale, notes = excluded.notes,
                 updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
-    .run(p.id, minutes, level, exMinutes, JSON.stringify(ex), minContrast, passAcc, notes, req.user.id);
+    .run(p.id, minutes, level, exMinutes, JSON.stringify(ex), minContrast, passAcc, redC, greenC, sizeScale, notes, req.user.id);
   // Keep the saved calibration within the new floor.
   db.prepare('UPDATE calibrations SET fellow_contrast = ? WHERE patient_id = ? AND fellow_contrast < ?').run(minContrast, p.id, minContrast);
   res.json({ plan: parsePlan(db.prepare('SELECT * FROM plans WHERE patient_id = ?').get(p.id)) });

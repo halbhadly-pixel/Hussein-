@@ -104,8 +104,19 @@ async function main() {
     const plan = await expect('valid plan update', call('PUT', `/api/plans/${P1.id}`, T1, { daily_minutes: 40, current_level: 1, exercise_minutes: 7, pass_accuracy: 70, min_contrast: 0.35, allowed_exercises: ['L1-catch', 'L2-pong', 'L2-catch', 'L7-reaction'], notes: 'مرتين يومياً' }), 200);
     check('plan saved with 7 min per exercise, level 1', plan.data.plan.exercise_minutes === 7 && plan.data.plan.current_level === 1);
     await expect('pass_accuracy 20 rejected', call('PUT', `/api/plans/${P1.id}`, T1, { daily_minutes: 40, exercise_minutes: 7, pass_accuracy: 20, min_contrast: 0.35, allowed_exercises: ['L1-catch'] }), 400);
+    check('plan defaults: red/green contrast 100%, size 100%', plan.data.plan.red_contrast === 1 && plan.data.plan.green_contrast === 1 && plan.data.plan.size_scale === 1);
+    const planArgs = { daily_minutes: 40, current_level: 1, exercise_minutes: 7, pass_accuracy: 70, allowed_exercises: ['L1-catch', 'L2-pong', 'L2-catch', 'L7-reaction'], notes: 'مرتين يومياً' };
+    await expect('red_contrast 0.01 rejected', call('PUT', `/api/plans/${P1.id}`, T1, { ...planArgs, red_contrast: 0.01 }), 400);
+    await expect('green_contrast 1.5 rejected', call('PUT', `/api/plans/${P1.id}`, T1, { ...planArgs, green_contrast: 1.5 }), 400);
+    await expect('size_scale 3 rejected', call('PUT', `/api/plans/${P1.id}`, T1, { ...planArgs, size_scale: 3 }), 400);
+    await expect('size_scale 0.3 rejected', call('PUT', `/api/plans/${P1.id}`, T1, { ...planArgs, size_scale: 0.3 }), 400);
+    const pc = await expect('separate red/green contrast + size saved', call('PUT', `/api/plans/${P1.id}`, T1, { ...planArgs, red_contrast: 0.8, green_contrast: 0.45, size_scale: 1.5 }), 200);
+    check('red 0.8, green 0.45, size 1.5, min_contrast kept', pc.data.plan.red_contrast === 0.8 && pc.data.plan.green_contrast === 0.45 && pc.data.plan.size_scale === 1.5 && pc.data.plan.min_contrast === 0.35, JSON.stringify(pc.data.plan));
+    const pk = await expect('plan update without colour fields keeps them', call('PUT', `/api/plans/${P1.id}`, T1, planArgs), 200);
+    check('colour/size values kept', pk.data.plan.green_contrast === 0.45 && pk.data.plan.size_scale === 1.5);
     const cat = await call('GET', '/api/catalog', T1);
     check('catalogue = 7 levels × 10 exercises = 70', cat.data.levels.length === 7 && cat.data.types.length === 10 && cat.data.exercises.length === 70);
+    check('levels lettered A..G', cat.data.levels.map((l) => l.letter).join('') === 'ABCDEFG');
     check('all 70 exercises have different names', new Set(cat.data.exercises.map((e) => e.name)).size === 70);
     check('each level is harder (speed up, size down)', cat.data.levels.every((l, i, a) => i === 0 || (l.speed > a[i - 1].speed && l.size < a[i - 1].size)));
 

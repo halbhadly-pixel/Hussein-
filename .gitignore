@@ -6,3 +6,5 @@ node_modules/
 user.txt
 .env
 *.log
+*.zip
+desktop.ini

@@ -63,6 +63,10 @@ CREATE INDEX IF NOT EXISTS idx_patients_clinic ON patients(clinic_id);
 --   exercise_minutes:  length of ONE exercise for this patient (5..10 min).
 --   min_contrast: lowest contrast (0.05 .. 1) the fellow (strong) eye
 --   may be reduced to during the exercises.
+--   red_contrast / green_contrast: brightness (contrast on black, 0.05..1)
+--   of the red and the green picture, set separately by the clinician.
+--   size_scale: multiplies the level's shape size (0.5 = half, 2 = double)
+--   so shapes can be made smaller or bigger to fit the patient.
 --   pass_accuracy: response rate (%) needed to PASS an exercise. When all
 --   allowed exercises of the current level are passed, the next level
 --   unlocks automatically (current_level + 1).
@@ -75,6 +79,9 @@ CREATE TABLE IF NOT EXISTS plans (
   allowed_exercises  TEXT    NOT NULL DEFAULT '[]',
   min_contrast       REAL    NOT NULL DEFAULT 0.2 CHECK (min_contrast BETWEEN 0.05 AND 1),
   pass_accuracy      INTEGER NOT NULL DEFAULT 70  CHECK (pass_accuracy BETWEEN 30 AND 100),
+  red_contrast       REAL    NOT NULL DEFAULT 1   CHECK (red_contrast   BETWEEN 0.05 AND 1),
+  green_contrast     REAL    NOT NULL DEFAULT 1   CHECK (green_contrast BETWEEN 0.05 AND 1),
+  size_scale         REAL    NOT NULL DEFAULT 1   CHECK (size_scale     BETWEEN 0.5 AND 2),
   notes              TEXT,
   updated_by         INTEGER REFERENCES users(id) ON DELETE SET NULL,
   updated_at         TEXT    NOT NULL DEFAULT (datetime('now'))
